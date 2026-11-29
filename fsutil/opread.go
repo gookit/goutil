@@ -59,6 +59,9 @@ func ReadStringOrErr(in any) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if _, isPath := in.(string); isPath {
+		defer r.(*os.File).Close()
+	}
 
 	bs, err := io.ReadAll(r)
 	if err != nil {
