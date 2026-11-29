@@ -59,8 +59,12 @@ func ReadStringOrErr(in any) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// the reader of a file path is opened by this function, so close it after reading.
+	// a caller-provided io.Reader keeps its ownership, like ReadOrErr.
 	if _, isPath := in.(string); isPath {
-		defer r.(*os.File).Close()
+		if file, ok := r.(*os.File); ok {
+			defer func() { _ = file.Close() }()
+		}
 	}
 
 	bs, err := io.ReadAll(r)
