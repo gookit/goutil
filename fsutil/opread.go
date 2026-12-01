@@ -83,19 +83,17 @@ func GetContents(in any) []byte { return MustRead(in) }
 // MustRead read contents from path or io.Reader, will panic on in type error
 func MustRead(in any) []byte { return basefn.Must(ReadOrErr(in)) }
 
-// ReadOrErr read contents from path or io.Reader, will panic on in type error
+// ReadOrErr reads contents from a path or io.Reader.
+// Files opened for path inputs are closed; supplied readers remain open.
 func ReadOrErr(in any) ([]byte, error) {
 	r, err := NewIOReader(in)
-	defer func() {
-		if r != nil {
-			if file, ok := r.(*os.File); ok {
-				err = file.Close()
-			}
-		}
-	}()
-
 	if err != nil {
 		return nil, err
+	}
+	if _, isPath := in.(string); isPath {
+		if file, ok := r.(*os.File); ok {
+			defer func() { _ = file.Close() }()
+		}
 	}
 	return io.ReadAll(r)
 }
