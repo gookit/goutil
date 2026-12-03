@@ -135,3 +135,20 @@ INVALID
 	assert.Eq(t, "pa#ss #1", envMp["DB_PASS"])
 	assert.Eq(t, `"`, envMp["BAD_QUOTE"])
 }
+
+// A single var followed by a literal brace text is not one expression. it used to
+// be parsed as the var name "NAME} {x", and the whole value became empty.
+func TestParseEnvValue_varWithTrailingBraceText(t *testing.T) {
+	testutil.MockEnvValues(map[string]string{"HomeDir": "/home/me"}, func() {
+		assert.Eq(t, "/home/me {x}", ParseEnvValue("${HomeDir} {x}"))
+		assert.Eq(t, "/home/me/{b}", ParseEnvValue("${HomeDir}/{b}"))
+		assert.Eq(t, "/home/me}", ParseEnvValue("${HomeDir}}"))
+		// braces inside the default value still belong to the expression
+		assert.Eq(t, "/home/me", ParseEnvValue(`${HomeDir | {"a": {"b": 1}}}`))
+	})
+
+	val, err := ParseOrErr("${NotExistVar} {x}")
+	assert.NoErr(t, err)
+	assert.Eq(t, " {x}", val)
+	assert.Eq(t, `{"a": {"b": 1}}`, ParseEnvValue(`${NotExistVar | {"a": {"b": 1}}}`))
+}
