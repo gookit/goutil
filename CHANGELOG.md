@@ -51,6 +51,20 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
   the later directories, so a file that only exists in the second or a later directory was not found.
 - **`strutil.Utf8Split`/`TextSplit`**: a width below 1 panicked with an integer divide by zero (or a negative
   `make` capacity), the whole string is returned as one item now.
+- **`strutil.VersionCompare`**: an empty version panicked with `index out of range [0]`, and the build
+  metadata of a SemVer (`1.2.3+build.5`) was compared as a version segment, so `1.2.3+build.5` did not
+  equal `1.2.3`. An empty version sorts first now and the `+...` part is ignored, as the SemVer spec
+  says it does not affect precedence
+  ([#336](https://github.com/gookit/goutil/pull/336)).
+- **`fsutil.Glob`**: the name filters received `path.Base` of the matched file, which is the whole path
+  on Windows (its separators are not `/`), so a filter matching `a.txt` dropped every file there. The
+  base name of the host platform is used now
+  ([#333](https://github.com/gookit/goutil/pull/333)).
+- **`envutil`** (via `internal/varexpr`): a single var followed by a brace text was taken as one
+  expression, so `${HomeDir} {x}` was read as the var name `HomeDir} {x` and the value became empty.
+  The single-var fast path checks that the expression closes at the end of the text now; a default
+  value that holds JSON (`${NAME | {"k":"v"}}`) still parses
+  ([#332](https://github.com/gookit/goutil/pull/332)).
 
 ## [v0.9.0] - 2026-11-17
 
