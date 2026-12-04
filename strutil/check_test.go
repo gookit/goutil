@@ -323,6 +323,19 @@ func TestVersionCompare(t *testing.T) {
 	assert.True(t, strutil.VersionCompare("1.11", "1.2", ">"))
 	assert.True(t, strutil.VersionCompare("1.11.3", "1.2.34", ">"))
 	assert.True(t, strutil.VersionCompare("v1.7.1-16-gc43a587", "v1.7.1", ">"))
+
+	// build metadata is ignored
+	assert.True(t, strutil.VersionCompare("1.2.3+build.5", "1.2.3", "="))
+	assert.True(t, strutil.VersionCompare("v1.2.3+meta", "v1.2.2", ">"))
+	assert.True(t, strutil.VersionCompare("1.2.3+20260101", "1.2.4", "<"))
+	assert.True(t, strutil.VersionCompare("1.0.0-rc.1+b", "1.0.0-rc.1", "="))
+	assert.True(t, strutil.VersionCompare("1.0.0-rc.2+b", "1.0.0-rc.1", ">"))
+	assert.True(t, strutil.VersionCompare("1.0.0-rc.1+b", "1.0.0", "<"))
+
+	// empty version does not panic
+	assert.True(t, strutil.VersionCompare("", "1.0", "<"))
+	assert.True(t, strutil.VersionCompare("1.0", "", ">"))
+	assert.True(t, strutil.VersionCompare("", "", "="))
 }
 
 func TestGlobMatch(t *testing.T) {
