@@ -61,9 +61,10 @@ func Range(expr string, handle func(val int)) error {
 			}
 
 			// range number
-			for i := start; i <= end; i++ {
+			for i := start; i < end; i++ {
 				handle(i)
 			}
+			handle(end)
 		} else {
 			iVal, err := strconv.Atoi(item)
 			if err != nil {
@@ -133,8 +134,9 @@ func expandIntRange(value string, sepIdx int) ([]int, error) {
 		return nil, err
 	}
 
-	for i := start; i <= end; i++ {
+	for i := start; i < end; i++ {
 		ints = append(ints, i)
 	}
+	ints = append(ints, end)
 	return ints, nil
 }
