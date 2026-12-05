@@ -12,6 +12,14 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ## [Unreleased]
 
+### Fixed
+
+- **`mathutil.Range`/`Expand`**: an inclusive range that ends at `MaxInt` incremented past the
+  endpoint, wrapped to `MinInt` and kept going — `MaxInt-MaxInt` emitted two values and the
+  `Expand` loop only ended after 2^64 iterations. The endpoint is emitted after the loop now, so
+  a singleton, a two-value and a normal range all stop at the end
+  ([#337](https://github.com/gookit/goutil/pull/337)).
+
 ## [v0.10.0] - 2026-12-04
 
 ### Added
