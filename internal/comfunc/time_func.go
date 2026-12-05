@@ -29,7 +29,10 @@ var (
 
 // IsDuration check the string is a duration string.
 func IsDuration(s string) bool {
-	if s == "0" || durStrReg.MatchString(s) {
+	if _, err := time.ParseDuration(s); err == nil {
+		return true
+	}
+	if durStrReg.MatchString(s) {
 		return true
 	}
 	return durStrRegL.MatchString(s)
@@ -45,15 +48,15 @@ func IsDuration(s string) bool {
 //
 // If the string is not a valid duration string, it will return an error.
 func ToDuration(s string) (time.Duration, error) {
+	if dur, err := time.ParseDuration(s); err == nil {
+		return dur, nil
+	}
 	ln := len(s)
 	if ln == 0 {
 		return 0, fmt.Errorf("empty duration string")
 	}
 
 	s = strings.ToLower(s)
-	if s == "0" {
-		return 0, nil
-	}
 
 	// check duration string is valid
 	if !durStrRegL.MatchString(s) {
