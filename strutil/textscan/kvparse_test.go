@@ -129,3 +129,31 @@ func TestKeyValueMatcher_DisableMultiLine(t *testing.T) {
 	assert.Eq(t, `"""multi line`, tok.Value())
 
 }
+
+// A block value must survive a write/read round-trip: the first line keeps its
+// trailing spaces and the last line keeps its leading whitespace. Only the
+// closing mark, and any whitespace after it, belong to the syntax.
+func TestKeyValueMatcher_MultiLineKeepsSpaces(t *testing.T) {
+	kv := &textscan.KeyValueMatcher{}
+
+	tok, err := kv.Match(`key = """a `, nil)
+	assert.NoErr(t, err)
+	assert.Eq(t, "a ", tok.(*textscan.ValueToken).Value())
+
+	ok, val := kv.DetectEnd(textscan.MultiLineValMarkD, `  b"""`)
+	assert.True(t, ok)
+	assert.Eq(t, "  b", val)
+
+	ok, val = kv.DetectEnd(textscan.MultiLineValMarkD, `  b"""  `)
+	assert.True(t, ok)
+	assert.Eq(t, "  b", val)
+
+	ok, val = kv.DetectEnd(textscan.MultiLineValMarkS, "\tb'''")
+	assert.True(t, ok)
+	assert.Eq(t, "\tb", val)
+
+	// a line that holds nothing but the mark still ends the value with an empty line
+	ok, val = kv.DetectEnd(textscan.MultiLineValMarkD, `  """`)
+	assert.True(t, ok)
+	assert.Eq(t, "", val)
+}
