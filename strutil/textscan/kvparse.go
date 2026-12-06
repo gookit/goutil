@@ -109,7 +109,15 @@ func (m *KeyValueMatcher) Match(text string, prev Token) (Token, error) {
 				tok.mark = MultiLineValMarkD
 			}
 
+			// The line was trimmed before the split, which drops trailing spaces
+			// that belong to the value's first line. Take that line from the raw
+			// text instead, so a block value reloads unchanged.
 			val = val[3:]
+			if _, raw, ok := strings.Cut(strings.TrimLeft(text, " \t"), m.Separator); ok {
+				if raw = strings.TrimLeft(raw, " \t"); strings.HasPrefix(raw, tok.mark) {
+					val = raw[len(tok.mark):]
+				}
+			}
 			tok.value = val
 			tok.values = []string{val}
 			return tok, nil
@@ -155,7 +163,15 @@ func (m *KeyValueMatcher) DetectEnd(mark, text string) (ok bool, val string) {
 	// multi line value
 	if mark == MultiLineValMarkS || mark == MultiLineValMarkD {
 		if strings.HasSuffix(str, mark) { // end
-			val = str[:ln-3]
+			// Only the closing mark and any whitespace after it belong to the
+			// syntax. Keep the line's own leading whitespace, so an indented last
+			// line survives a write/read round-trip. A line holding just the mark
+			// still ends the value with an empty line.
+			if str == mark {
+				val = ""
+			} else {
+				val = strings.TrimSuffix(strings.TrimRight(text, " \t\r\n"), mark)
+			}
 			ok = true
 		} else {
 			val = text // goon
