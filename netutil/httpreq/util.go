@@ -286,19 +286,11 @@ func ToRequestBody(data any, cType string) io.Reader {
 		reader = bytes.NewBuffer(typVal)
 	case string:
 		reader = bytes.NewBufferString(typVal)
-	case url.Values:
-		reader = bytes.NewBufferString(typVal.Encode())
-	case map[string]string:
+	case url.Values, map[string]string, map[string][]string:
 		if kind == httpctype.KindJSON {
 			reader = toJSONReader(data)
 		} else {
 			reader = bytes.NewBufferString(ToQueryValues(typVal).Encode())
-		}
-	case map[string][]string:
-		if kind == httpctype.KindJSON {
-			reader = toJSONReader(data)
-		} else {
-			reader = bytes.NewBufferString(url.Values(typVal).Encode())
 		}
 	default:
 		// encode body data to json
