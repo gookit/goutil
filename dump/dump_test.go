@@ -107,8 +107,9 @@ func TestConfig(t *testing.T) {
 	defer Reset()
 
 	P("hi")
-	// PRINT AT /Users/inhere/Workspace/godev/gookit/goutil/dump/dump_test.go:171
-	is.Contains(buf.String(), "goutil/dump/dump_test.go:")
+	// The caller path is the build path, so only the file name and the line
+	// number are the same wherever the module is checked out.
+	is.Contains(buf.String(), "dump_test.go:")
 	buf.Reset()
 }
 
