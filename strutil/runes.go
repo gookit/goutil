@@ -196,12 +196,11 @@ func WidthWrap(s string, w int) string {
 			continue
 		}
 
-		if tmpW+cw > w {
+		// A wide rune can occupy a line on its own. Don't add an empty
+		// line before it or split off its zero-width marks.
+		if tmpW+cw > w && (w < 1 || (tmpW > 0 && cw > 0)) {
 			out.WriteByte('\n')
 			tmpW = 0
-			out.WriteRune(r)
-			tmpW += cw
-			continue
 		}
 
 		out.WriteRune(r)

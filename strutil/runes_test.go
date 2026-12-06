@@ -74,6 +74,23 @@ func TestWidthWrap(t *testing.T) {
 	assert.Eq(t, "hel\nlo,\n wo\nrld", strutil.TextWrap(s, 3))
 }
 
+func TestWidthWrapWideRunes(t *testing.T) {
+	for _, tt := range []struct {
+		name, input, want string
+	}{
+		{"wide first rune", "你好", "你\n好"},
+		{"after newline", "a\n界b", "a\n界\nb"},
+		{"combining marks", "你\u0301好\u0301", "你\u0301\n好\u0301"},
+		{"variation selector", "a界\ufe0fb", "a\n界\ufe0f\nb"},
+		{"explicit blank line", "界\n\n界", "界\n\n界"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Eq(t, tt.want, strutil.WidthWrap(tt.input, 1))
+			assert.Eq(t, tt.want, strutil.TextWrap(tt.input, 1))
+		})
+	}
+}
+
 func TestWordWrap(t *testing.T) {
 	s := "hello 你好, world 世界"
 	assert.Eq(t, "hello\n你好,\nworld\n世界", strutil.WordWrap(s, 6))
