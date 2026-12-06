@@ -13,8 +13,7 @@ import (
 //	RandomInt(100, 999)
 //	RandomInt(1000, 9999)
 func RandomInt(min, max int) int {
-	rr := rand.New(rand.NewSource(time.Now().UnixNano()))
-	return min + rr.Intn(max-min)
+	return RandomIntWithSeed(min, max, time.Now().UnixNano())
 }
 
 // RandInt alias of RandomInt()
@@ -33,5 +32,13 @@ func RandIntWithSeed(min, max int, seed int64) int {
 //	RandomIntWithSeed(1000, 9999, seed)
 func RandomIntWithSeed(min, max int, seed int64) int {
 	rr := rand.New(rand.NewSource(seed))
+	if min < max && max-min <= 0 {
+		for {
+			value := int(rr.Uint64())
+			if value >= min && value < max {
+				return value
+			}
+		}
+	}
 	return min + rr.Intn(max-min)
 }
