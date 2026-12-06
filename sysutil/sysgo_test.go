@@ -29,5 +29,5 @@ func TestCallersInfo(t *testing.T) {
 	// dump.P(cs)
 	assert.NotEmpty(t, cs)
 	assert.Len(t, cs, 2)
-	assert.StrContains(t, cs[0].String(), "goutil/sysutil/sysgo.go")
+	assert.StrContains(t, cs[0].String(), "sysutil/sysgo.go")
 }

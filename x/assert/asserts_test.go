@@ -119,10 +119,10 @@ func TestCommon_fail(t *testing.T) {
 	assert.Nil(tc, 1)
 	str := tc.First()
 	assert.StrContains(t, str, "TestCommon_fail")
-	assert.StrContains(t, str, "goutil/x/assert/asserts_test.go:")
+	assert.StrContains(t, str, "x/assert/asserts_test.go:")
 	assert.StrContains(t, str, "Expected nil, but got:")
 	assert.StrNotContains(t, str, "NOT EXIST")
-	assert.StrContainsAll(t, str, []string{"goutil", "x", "assert"})
+	assert.StrContainsAll(t, str, []string{"asserts_test.go", "x", "assert"})
 	tc.Reset()
 
 	assert.NotNil(tc, nil)

@@ -4,7 +4,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -34,11 +33,9 @@ func TestFindOneInParentDirs(t *testing.T) {
 	// find one
 	s := fsutil.FindOneInParentDirs("testdata", "goutil.go")
 	assert.NotEmpty(t, s)
-	if runtime.GOOS == "windows" {
-		assert.StrContains(t, s, "goutil\\goutil.go")
-	} else {
-		assert.StrContains(t, s, "goutil/goutil.go")
-	}
+	// the parent dir is the module root, whose name is whatever the checkout is called
+	assert.Eq(t, "goutil.go", filepath.Base(s))
+	assert.True(t, fsutil.FileExists(s), "file %q should exist", s)
 
 	// find dir
 	s = fsutil.FindOneInParentDirs("testdata", "errorx", func(opt *fsutil.FindParentOption) {
@@ -110,7 +107,8 @@ func TestMatchFirst(t *testing.T) {
 func TestSearchNameUp(t *testing.T) {
 	p := fsutil.SearchNameUp("testdata", "dump")
 	assert.NotEmpty(t, p)
-	assert.True(t, strings.HasSuffix(p, "goutil"))
+	// the dir that holds the wanted name, not a dir with a fixed name itself
+	assert.True(t, fsutil.IsDir(filepath.Join(p, "dump")), "dir %q should contain dump", p)
 
 	p = fsutil.SearchNameUp("testdata", ".dotdir")
 	assert.NotEmpty(t, p)

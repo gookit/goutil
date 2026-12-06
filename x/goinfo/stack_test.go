@@ -37,7 +37,7 @@ func TestCallersInfo(t *testing.T) {
 	// dump.P(cs)
 	assert.NotEmpty(t, cs)
 	assert.Len(t, cs, 2)
-	assert.StrContains(t, cs[0].String(), "goutil/x/goinfo/stack.go")
+	assert.StrContains(t, cs[0].String(), "x/goinfo/stack.go")
 }
 
 func someFunc1() []string {
