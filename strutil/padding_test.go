@@ -191,3 +191,21 @@ func TestCenteredAlignmentWidth(t *testing.T) {
 		})
 	}
 }
+
+func TestPadCharsNegativeLength(t *testing.T) {
+	// a negative target length has no content to keep: it behaves like length 0
+	// and must not panic in make([]T, length).
+	assert.Eq(t, []byte{}, strutil.PadChars([]byte("abc"), 'a', -1, strutil.PosLeft))
+	assert.Eq(t, []byte{}, strutil.PadBytes([]byte("abc"), 'a', -1, strutil.PosLeft))
+	assert.Eq(t, []byte{}, strutil.PadBytesRight([]byte("abc"), 'a', -1))
+	assert.Eq(t, []rune{}, strutil.PadRunes([]rune("abc"), 'a', -1, strutil.PosLeft))
+	assert.Eq(t, []rune{}, strutil.PadRunesRight([]rune("abc"), 'a', -1))
+}
+
+func TestResizeNegativeLength(t *testing.T) {
+	// a negative target length leaves no room for content, so the result is
+	// empty instead of panicking on s[:wantLen].
+	assert.Eq(t, "", strutil.Resize("abc", -1, comdef.Left))
+	assert.Eq(t, "", strutil.Resize("abc", -1, comdef.Center))
+	assert.Eq(t, "", strutil.Utf8Resize("中文", -1, comdef.Left))
+}

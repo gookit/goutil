@@ -151,6 +151,12 @@ func Substr(s string, pos, length int) string {
 	runes := []rune(s)
 	strLn := len(runes)
 
+	// a negative pos starts before the string: clamp it to the first rune, like
+	// the stop index is clamped below, instead of panicking on runes[pos:].
+	if pos < 0 {
+		pos = 0
+	}
+
 	// pos is too large
 	if pos >= strLn {
 		return ""
