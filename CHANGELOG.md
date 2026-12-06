@@ -14,6 +14,23 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`mathutil.RandomInt`/`RandomIntWithSeed`**: a range wider than `MaxInt` (`math.MinInt` to `0`, or
+  the whole int range) overflowed `max-min`, so `rand.Intn` panicked with `invalid argument to Intn`.
+  Such a range draws from `Uint64` until the value falls inside it now; narrow ranges keep the same
+  sequence for a given seed ([#340](https://github.com/gookit/goutil/pull/340)).
+- **`strutil.WidthWrap`/`TextWrap`**: a wide rune at the start of a line was preceded by an empty
+  line (`WidthWrap("你好", 1)` gave `"\n你\n好"`), and zero-width marks such as a combining accent
+  were split from their base rune. A line only breaks in front of a rune that has width and follows
+  a non-empty line now ([#342](https://github.com/gookit/goutil/pull/342)).
+- **`timex`/`strutil` duration parsing** (via `internal/comfunc`): `IsDuration` and `ToDuration`
+  rejected the standard Go syntax that `time.ParseDuration` accepts — a leading `+`, a missing
+  integer part (`.5s`) and `1h.5m` — while still accepting the extended units (`1d`, `2w`,
+  `1hour`). `time.ParseDuration` is tried first now and the extended forms keep their old path
+  ([#338](https://github.com/gookit/goutil/pull/338)).
+- **`strutil/textscan`**: a block value lost the trailing spaces of its first line and the leading
+  whitespace of its last line, because both lines were trimmed before and after the split. Only the
+  closing mark and the whitespace behind it belong to the syntax now
+  ([#339](https://github.com/gookit/goutil/pull/339)).
 - **`mathutil.Range`/`Expand`**: an inclusive range that ends at `MaxInt` incremented past the
   endpoint, wrapped to `MinInt` and kept going — `MaxInt-MaxInt` emitted two values and the
   `Expand` loop only ended after 2^64 iterations. The endpoint is emitted after the loop now, so
