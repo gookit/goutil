@@ -14,6 +14,24 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil` negative length and offset**: `PadChars` (and `PadBytes`/`PadRunes`) and the resize
+  helpers passed a negative target length to `make` and to a slice expression, so
+  `PadChars([]byte("abc"), 'a', -1, PosLeft)` and `Resize("abc", -1, Left)` panicked with
+  `makeslice: len out of range` / `slice bounds out of range`. A negative target length is an empty
+  result now, like length 0, and a negative `Substr` position is clamped to the first rune instead of
+  panicking ([#343](https://github.com/gookit/goutil/pull/343)).
+- **`httpreq.ToRequestBody`**: `url.Values` was always form-encoded, so `PostJSON` with `url.Values`
+  sent an `application/json` header over an `a=1&b=2` body. It is encoded as a JSON object for the
+  JSON content types now, like `map[string]string` and `map[string][]string`; the form path is
+  unchanged ([#344](https://github.com/gookit/goutil/pull/344)).
+- **`httpreq.RespX.IsEmptyBody`**: `ContentLength <= 0` treated a chunked response with an unknown
+  length (`ContentLength == -1`) as empty, and a `HEAD` response as non-empty. The body is known to
+  be empty when the length is 0 or the body is `http.NoBody`, and a `HEAD` response never carries one
+  ([#345](https://github.com/gookit/goutil/pull/345)).
+- **`structs.StructToMap`**: a struct value that points back to a value already being expanded (a
+  tree or list node, `a.Next = a`) recursed until the goroutine stack overflowed. It returns
+  `StructToMap: recursive struct value at field "next"` now; two fields sharing one pointer are
+  still collected separately ([#346](https://github.com/gookit/goutil/pull/346)).
 - **`mathutil.RandomInt`/`RandomIntWithSeed`**: a range wider than `MaxInt` (`math.MinInt` to `0`, or
   the whole int range) overflowed `max-min`, so `rand.Intn` panicked with `invalid argument to Intn`.
   Such a range draws from `Uint64` until the value falls inside it now; narrow ranges keep the same
