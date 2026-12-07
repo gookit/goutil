@@ -43,8 +43,13 @@ func (r *RespX) IsOk() bool { return r.StatusCode == http.StatusOK }
 // IsSuccessful check status code is in 200-300
 func (r *RespX) IsSuccessful() bool { return IsSuccessful(r.StatusCode) }
 
-// IsEmptyBody check response body is empty
-func (r *RespX) IsEmptyBody() bool { return r.ContentLength <= 0 }
+// IsEmptyBody reports whether the response is known to have an empty body.
+func (r *RespX) IsEmptyBody() bool {
+	if r.Request != nil && r.Request.Method == http.MethodHead {
+		return true
+	}
+	return r.ContentLength == 0 || r.Body == http.NoBody
+}
 
 // ContentType get response content type
 func (r *RespX) ContentType() string { return r.Header.Get(httpctype.Key) }
