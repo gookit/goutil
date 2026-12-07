@@ -8,12 +8,8 @@ import "strings"
 
 // Trim string. if cutSet is empty, will trim SPACE.
 func Trim(s string, cutSet ...string) string {
-	if ln := len(cutSet); ln > 0 && cutSet[0] != "" {
-		if ln == 1 {
-			return strings.Trim(s, cutSet[0])
-		}
-
-		return strings.Trim(s, strings.Join(cutSet, ""))
+	if trimSet := strings.Join(cutSet, ""); trimSet != "" {
+		return strings.Trim(s, trimSet)
 	}
 
 	return strings.TrimSpace(s)
@@ -27,12 +23,8 @@ func LTrim(s string, cutSet ...string) string { return TrimLeft(s, cutSet...) }
 
 // TrimLeft char in the string. if cutSet is empty, will trim SPACE.
 func TrimLeft(s string, cutSet ...string) string {
-	if ln := len(cutSet); ln > 0 && cutSet[0] != "" {
-		if ln == 1 {
-			return strings.TrimLeft(s, cutSet[0])
-		}
-
-		return strings.TrimLeft(s, strings.Join(cutSet, ""))
+	if trimSet := strings.Join(cutSet, ""); trimSet != "" {
+		return strings.TrimLeft(s, trimSet)
 	}
 
 	return strings.TrimLeft(s, " ")
@@ -46,11 +38,8 @@ func RTrim(s string, cutSet ...string) string { return TrimRight(s, cutSet...) }
 
 // TrimRight char in the string. if cutSet is empty, will trim SPACE.
 func TrimRight(s string, cutSet ...string) string {
-	if ln := len(cutSet); ln > 0 && cutSet[0] != "" {
-		if ln == 1 {
-			return strings.TrimRight(s, cutSet[0])
-		}
-		return strings.TrimRight(s, strings.Join(cutSet, ""))
+	if trimSet := strings.Join(cutSet, ""); trimSet != "" {
+		return strings.TrimRight(s, trimSet)
 	}
 
 	return strings.TrimRight(s, " ")

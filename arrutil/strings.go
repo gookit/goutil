@@ -118,16 +118,8 @@ func StringsMap(ss []string, mapFn func(s string) string) []string {
 //	// output: [a, b, c]
 //	ss := arrutil.TrimStrings([]string{",a", "b.", ",.c,"}, ",.")
 func TrimStrings(ss []string, cutSet ...string) []string {
-	cutSetLn := len(cutSet)
-	hasCutSet := cutSetLn > 0 && cutSet[0] != ""
-
-	var trimSet string
-	if hasCutSet {
-		trimSet = cutSet[0]
-	}
-	if cutSetLn > 1 {
-		trimSet = strings.Join(cutSet, "")
-	}
+	trimSet := strings.Join(cutSet, "")
+	hasCutSet := trimSet != ""
 
 	ns := make([]string, 0, len(ss))
 	for _, str := range ss {

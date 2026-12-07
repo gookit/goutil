@@ -86,6 +86,13 @@ func TestTrimStrings(t *testing.T) {
 	is.Eq("[a b c]", fmt.Sprint(ss))
 	ss = arrutil.TrimStrings([]string{",a", "b.", ",.c,"}, ",", ".")
 	is.Eq("[a b c]", fmt.Sprint(ss))
+
+	input := []string{",a,", " a ", "\tb\t"}
+	want := []string{"a", " a ", "\tb\t"}
+	is.Eq(want, arrutil.TrimStrings(input, "", ","))
+	is.Eq(want, arrutil.TrimStrings(input, ",", ""))
+	is.Eq([]string{",a,", "a", "b"}, arrutil.TrimStrings(input, "", ""))
+	is.Eq([]string{"a", "b"}, arrutil.TrimStrings([]string{"界a界", "界b界"}, "", "", "界"))
 }
 
 func TestFirstNonEmptyString(t *testing.T) {

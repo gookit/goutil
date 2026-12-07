@@ -41,6 +41,31 @@ func TestTrim(t *testing.T) {
 	is.Eq(", abc", strutil.TrimRight(", abc ,", ",", " "))
 }
 
+func TestTrim_emptyFirstCutSet(t *testing.T) {
+	for _, tt := range []struct {
+		name        string
+		trim        func(string, ...string) string
+		want        string
+		defaultWant string
+	}{
+		{"Trim", strutil.Trim, " a ", "a"},
+		{"TrimLeft", strutil.TrimLeft, " a ,", "\ta\t "},
+		{"Ltrim", strutil.Ltrim, " a ,", "\ta\t "},
+		{"LTrim", strutil.LTrim, " a ,", "\ta\t "},
+		{"TrimRight", strutil.TrimRight, ", a ", " \ta\t"},
+		{"Rtrim", strutil.Rtrim, ", a ", " \ta\t"},
+		{"RTrim", strutil.RTrim, ", a ", " \ta\t"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			is := assert.New(t)
+			is.Eq(tt.want, tt.trim(", a ,", "", ","))
+			is.Eq(tt.want, tt.trim(", a ,", ",", ""))
+			is.Eq(tt.defaultWant, tt.trim(" \ta\t "))
+			is.Eq(tt.defaultWant, tt.trim(" \ta\t ", "", ""))
+		})
+	}
+}
+
 func TestFilterEmail(t *testing.T) {
 	is := assert.New(t)
 	is.Eq("THE@inhere.com", strutil.FilterEmail("   THE@INHere.com  "))
