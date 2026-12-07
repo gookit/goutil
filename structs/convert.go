@@ -135,6 +135,17 @@ func StructToMap(st any, optFns ...MapOptFunc) (map[string]any, error) {
 }
 
 func structToMap(obj reflect.Value, opt *MapOptions, mp map[string]any) (map[string]any, error) {
+	return structToMapSeen(obj, opt, mp, nil)
+}
+
+// structToMapSeen collects the exported fields of obj into mp.
+//
+// seen holds the pointers of the struct values that are being expanded on the
+// current path. A struct value reached through a pointer can point back to a
+// value that is already being expanded (eg. a tree or a linked list node), and
+// expanding it again would recurse until the goroutine stack overflows. Such a
+// value is reported as an error instead.
+func structToMapSeen(obj reflect.Value, opt *MapOptions, mp map[string]any, seen map[uintptr]bool) (map[string]any, error) {
 	if mp == nil {
 		mp = make(map[string]any)
 	}
@@ -161,7 +172,8 @@ func structToMap(obj reflect.Value, opt *MapOptions, mp map[string]any) (map[str
 			}
 		}
 
-		fv := reflect.Indirect(obj.Field(i))
+		field := obj.Field(i)
+		fv := reflect.Indirect(field)
 		if !fv.IsValid() {
 			continue
 		}
@@ -178,18 +190,37 @@ func structToMap(obj reflect.Value, opt *MapOptions, mp map[string]any) (map[str
 				continue
 			}
 
-			// collect anonymous struct values to parent.
+			// a struct value reached through a pointer may point back to a value
+			// that is already being expanded on this path.
+			var ptr uintptr
+			if field.Kind() == reflect.Ptr && !field.IsNil() {
+				ptr = field.Pointer()
+				if seen[ptr] {
+					return nil, fmt.Errorf("StructToMap: recursive struct value at field %q", name)
+				}
+
+				if seen == nil {
+					seen = make(map[uintptr]bool, 4)
+				}
+				seen[ptr] = true
+			}
+
+			var err error
 			if sf.Anonymous && opt.MergeAnonymous {
-				_, err := structToMap(fv, opt, mp)
-				if err != nil {
-					return nil, err
-				}
+				// collect anonymous struct values to parent.
+				_, err = structToMapSeen(fv, opt, mp, seen)
 			} else { // collect struct values to submap
-				sub, err := structToMap(fv, opt, nil)
-				if err != nil {
-					return nil, err
+				var sub map[string]any
+				if sub, err = structToMapSeen(fv, opt, nil, seen); err == nil {
+					mp[name] = sub
 				}
-				mp[name] = sub
+			}
+
+			if ptr != 0 {
+				delete(seen, ptr)
+			}
+			if err != nil {
+				return nil, err
 			}
 			continue
 		}
