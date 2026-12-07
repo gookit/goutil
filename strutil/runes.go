@@ -210,36 +210,53 @@ func WidthWrap(s string, w int) string {
 }
 
 // WordWrap text string and limit width.
+// Each existing newline starts a new line with its own width budget.
 // Spaces between words are retained within a line and count toward its width.
 // A separating space becomes a newline when the next word does not fit;
 // words longer than w are kept whole.
 func WordWrap(s string, w int) string {
-	tmpW := 0
 	var out strings.Builder
 	out.Grow(len(s))
 
-	for i, sub := range strings.Split(s, " ") {
-		cw := TextWidth(sub)
-		separator := ""
-		if i > 0 {
-			separator = " "
+	for {
+		line, rest, more := strings.Cut(s, "\n")
+		wrapLine(&out, line, w)
+		if !more {
+			return out.String()
 		}
+		out.WriteByte('\n')
+		s = rest
+	}
+}
+
+func wrapLine(out *strings.Builder, line string, w int) {
+	if !strings.Contains(line, " ") {
+		out.WriteString(line)
+		return
+	}
+
+	tmpW := 0
+	separator := ""
+	for {
+		word, rest, more := strings.Cut(line, " ")
+		cw := TextWidth(word)
 		if tmpW+len(separator)+cw > w {
 			if tmpW != 0 || (out.Len() > 0 && !strings.HasSuffix(out.String(), "\n")) {
 				out.WriteByte('\n')
 			}
-
 			tmpW = 0
-			out.WriteString(sub)
-			tmpW += cw
-			continue
+			separator = ""
 		}
 
 		out.WriteString(separator)
-		out.WriteString(sub)
+		out.WriteString(word)
 		tmpW += len(separator) + cw
+		if !more {
+			return
+		}
+		separator = " "
+		line = rest
 	}
-	return out.String()
 }
 
 // Runes data slice
