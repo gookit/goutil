@@ -14,6 +14,11 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil.WordWrap`**: an existing newline did not reset the width budget, so the words
+  after it were counted against the end of the previous line and a short line following a
+  long one was wrapped early. Each line keeps its own budget now, and the lines are walked
+  with `strings.Cut` instead of `strings.Split` (same time, 2050 B vs 8586 B for 400 words)
+  ([#348](https://github.com/gookit/goutil/pull/348)).
 - **`strutil` negative length and offset**: `PadChars` (and `PadBytes`/`PadRunes`) and the resize
   helpers passed a negative target length to `make` and to a slice expression, so
   `PadChars([]byte("abc"), 'a', -1, PosLeft)` and `Resize("abc", -1, Left)` panicked with
