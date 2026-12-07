@@ -3,6 +3,7 @@ package maputil
 import (
 	"errors"
 	"reflect"
+	"sort"
 	"strings"
 
 	"github.com/gookit/goutil/arrutil"
@@ -211,7 +212,16 @@ func ToString(mp map[string]any) string {
 	buf := make([]byte, 0, len(mp)*16)
 	buf = append(buf, '{')
 
-	for k, val := range mp {
+	// sort the keys so the same map always gives the same string. A map range is
+	// in random order, so without this the output changed between calls.
+	keys := make([]string, 0, len(mp))
+	for k := range mp {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	for _, k := range keys {
+		val := mp[k]
 		buf = append(buf, k...)
 		buf = append(buf, ':')
 
@@ -239,9 +249,16 @@ func StrMapToText(m map[string]string) string {
 		return ""
 	}
 
-	var lines []string
-	for key, value := range m {
-		lines = append(lines, key+"="+value)
+	// sort the keys so the same map always gives the same text, see ToString.
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	lines := make([]string, 0, len(m))
+	for _, key := range keys {
+		lines = append(lines, key+"="+m[key])
 	}
 	return strings.Join(lines, "\n")
 }

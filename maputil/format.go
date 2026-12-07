@@ -3,6 +3,7 @@ package maputil
 import (
 	"io"
 	"reflect"
+	"sort"
 
 	"github.com/gookit/goutil/comdef"
 	"github.com/gookit/goutil/strutil"
@@ -91,16 +92,28 @@ func (f *MapFormatter) doFormat() {
 		buf.WriteByte('\n')
 	}
 
-	for i, key := range rv.MapKeys() {
-		strK := strutil.SafeString(key.Interface())
+	// sort the entries by their rendered key so the output is stable. fmt prints
+	// map keys in sorted order for the same reason.
+	type entry struct {
+		key string
+		val reflect.Value
+	}
+
+	entries := make([]entry, 0, ln)
+	for _, key := range rv.MapKeys() {
+		entries = append(entries, entry{strutil.SafeString(key.Interface()), rv.MapIndex(key)})
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].key < entries[j].key })
+
+	for i, item := range entries {
 		if indentLn > 0 {
 			buf.WriteString(f.Indent)
 		}
 
-		buf.WriteString(strK)
+		buf.WriteString(item.key)
 		buf.WriteByte(':')
 
-		strV := strutil.SafeString(rv.MapIndex(key).Interface())
+		strV := strutil.SafeString(item.val.Interface())
 		buf.WriteString(strV)
 		if i < ln-1 {
 			buf.WriteByte(',')
