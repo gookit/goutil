@@ -74,6 +74,12 @@ func PadRight(s, pad string, length int) string {
 
 // PadChars padding a rune/byte to want length and with position flag
 func PadChars[T byte | rune](cs []T, pad T, length int, pos PosFlag) []T {
+	// A negative target length has no content to keep: like length 0, it gives
+	// an empty slice. Without this, make([]T, length) panics.
+	if length <= 0 {
+		return []T{}
+	}
+
 	ln := len(cs)
 	if ln >= length {
 		ns := make([]T, length)
@@ -153,6 +159,12 @@ func Utf8Resize(s string, length int, align comdef.Align) string {
 
 // resize a string by given length and align settings. use padding space.
 func resize(s string, sLen, wantLen int, align comdef.Align, cutOverflow bool) string {
+	// A negative target length leaves no room for content, so truncating to it
+	// gives an empty string. Without this, s[:wantLen] panics.
+	if wantLen < 0 {
+		wantLen = 0
+	}
+
 	diff := sLen - wantLen
 	if diff >= 0 { // do not need padding.
 		// cutOverflow: truncate on sLen > wantLen

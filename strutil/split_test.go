@@ -126,6 +126,13 @@ func TestSubstr(t *testing.T) {
 	assert.Eq(t, "", strutil.Substr("hello", 4, -3))
 	assert.Eq(t, "", strutil.Substr("hello", 3, -5))
 	assert.Eq(t, "", strutil.Substr("abcDEF123", 8, -3))
+
+	// a negative pos starts before the string: it is clamped to the first rune
+	// instead of panicking on runes[pos:].
+	assert.Eq(t, "ab", strutil.Substr("abc", -1, 2))
+	assert.Eq(t, "a", strutil.Substr("abc", -5, 1))
+	assert.Eq(t, "abc", strutil.Substr("abc", -5, 3))
+	assert.Eq(t, "ab", strutil.Substr("abc", -5, -1))
 }
 
 func TestSplitInlineComment(t *testing.T) {
