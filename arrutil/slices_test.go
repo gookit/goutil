@@ -133,6 +133,27 @@ func TestInsertConcatClip(t *testing.T) {
 	assert.Eq(t, 2, cap(clipped))
 }
 
+func TestInsertNoValues(t *testing.T) {
+	for _, index := range []int{0, 1, 3} {
+		input := []int{1, 2, 3}
+		got := arrutil.Insert(input, index)
+		assert.Eq(t, input, got)
+		got[0] = 9
+		assert.Eq(t, []int{1, 2, 3}, input)
+	}
+
+	var nilInput []int
+	assert.Nil(t, arrutil.Insert(nilInput, 0))
+	backing := []int{1, 2}
+	got := arrutil.Insert(backing[:0], 0)
+	assert.NotNil(t, got)
+	got = append(got, 9)
+	assert.Eq(t, []int{9}, got)
+	assert.Eq(t, []int{1, 2}, backing)
+	assert.Panics(t, func() { arrutil.Insert([]int{1}, -1) })
+	assert.Panics(t, func() { arrutil.Insert([]int{1}, 2) })
+}
+
 func TestGrow(t *testing.T) {
 	ls := arrutil.Grow([]int{1, 2}, 3)
 	assert.Eq(t, []int{1, 2}, ls)
