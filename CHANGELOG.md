@@ -14,6 +14,16 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`maputil.ToString`/`StrMapToText`/`ToString2`/`FormatIndent`**: the helpers ranged the map, so
+  the same map gave a different string on almost every call — log lines, golden tests and anything
+  comparing two of these strings churned between runs. The keys are collected and sorted before
+  writing now, the way `fmt` prints a map; `MapFormatter` sorts by the rendered key, so a non-string
+  key is covered too ([#347](https://github.com/gookit/goutil/pull/347)).
+- **`strutil.Trim`/`TrimLeft`/`TrimRight` and `arrutil.TrimStrings`**: an empty first cutset made the
+  helper ignore a later non-empty one, so `TrimStrings([]string{",a,", " a "}, "", ",")` kept the
+  commas and removed the unrelated spaces. The joined cutset decides now, while a missing or entirely
+  empty cutset keeps the previous default (`TrimSpace` for `Trim`, ASCII space for the left/right
+  forms) ([#349](https://github.com/gookit/goutil/pull/349)).
 - **`strutil.WordWrap`**: an existing newline did not reset the width budget, so the words
   after it were counted against the end of the previous line and a short line following a
   long one was wrapped early. Each line keeps its own budget now, and the lines are walked
