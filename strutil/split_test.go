@@ -89,6 +89,13 @@ func TestSplit(t *testing.T) {
 
 	ss = strutil.Split(" ", ",")
 	assert.Nil(t, ss)
+
+	for _, split := range []func(string, string, int) []string{strutil.SplitN, strutil.SplitNValid} {
+		assert.Nil(t, split("a,b", ",", 0))
+		assert.Nil(t, split("ab", "", 0))
+		assert.Eq(t, []string{"a", "b"}, split("a,b", ",", -1))
+		assert.Eq(t, []string{"a,b"}, split("a,b", ",", 1))
+	}
 }
 
 func TestSplitTrimmed(t *testing.T) {
