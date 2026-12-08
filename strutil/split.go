@@ -93,7 +93,7 @@ func SplitNValid(s, sep string, n int) (ss []string) { return SplitN(s, sep, n) 
 
 // SplitN string to slice. will filter empty string node.
 func SplitN(s, sep string, n int) (ss []string) {
-	if s = strings.TrimSpace(s); s == "" {
+	if s = strings.TrimSpace(s); s == "" || n == 0 {
 		return
 	}
 
