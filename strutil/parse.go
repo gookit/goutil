@@ -165,6 +165,13 @@ func ParseSizeRange(expr string, opt *ParseSizeOpt) (min, max uint64, err error)
 	// parse size range. eg: "1KB~2MB"
 	if strings.IndexByte(expr, opt.SepChar) > -1 {
 		s1, s2 := TrimCut(expr, string(opt.SepChar))
+		// a separator with nothing on either side ("~", " ~ ") is not a range:
+		// "~1MB" is <1MB and "1KB~" is >1KB, but a bare separator says nothing.
+		if s1 == "" && s2 == "" {
+			err = ErrInvalidSizeExpr
+			return
+		}
+
 		if s1 != "" {
 			min, err = ToByteSize(s1)
 			if err != nil {

@@ -19,6 +19,10 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
   `0, nil`. Both report `ErrInvalidSizeExpr` now. `SafeByteSize` and `x/fmtutil` drop the error, so
   their callers keep returning 0, and `ParseSizeRange` strips the sign of `-1KB` before the call, so
   `<1KB` still works ([#351](https://github.com/gookit/goutil/pull/351)).
+- **`strutil.ParseSizeRange`**: a bare separator (`"~"`, `" ~ "`) came back as `0, 0, nil`, a 0 to 0
+  range that matches nothing, while `""` and `"abc"` reported `ErrInvalidSizeExpr`. An expression with
+  nothing on either side of the separator is an error now; `"~1MB"` (`<1MB`) and `"1KB~"` (`>1KB`) are
+  unchanged.
 - **`strutil.SplitN`/`SplitNValid`**: a zero limit returned every node instead of none, unlike
   `strings.SplitN` and `SplitNTrimmed`. A zero limit gives no results now; a positive and a negative
   limit keep their behavior ([#352](https://github.com/gookit/goutil/pull/352)).

@@ -113,6 +113,10 @@ func TestParseSizeRange(t *testing.T) {
 	}{
 		// invalid
 		{"", 0, 0, false},
+		// a separator with nothing on either side is not a range
+		{"~", 0, 0, false},
+		{" ~ ", 0, 0, false},
+		{"~~", 0, 0, false},
 		// limit min
 		{"1", 1, 0, true},
 		{"1b", 1, 0, true},
