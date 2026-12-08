@@ -218,7 +218,7 @@ func ToByteSize(sizeStr string) (uint64, error) {
 	sizeStr = strings.TrimSpace(sizeStr)
 	lastPos := len(sizeStr) - 1
 	if lastPos < 0 {
-		return 0, nil
+		return 0, ErrInvalidSizeExpr
 	}
 
 	if sizeStr[lastPos] == 'b' || sizeStr[lastPos] == 'B' {
@@ -254,6 +254,10 @@ func ToByteSize(sizeStr string) (uint64, error) {
 	size, err := strconv.ParseFloat(sizeNum, 64)
 	if err != nil {
 		return 0, err
+	}
+	// a negative size would wrap when converted to uint64
+	if size < 0 {
+		return 0, ErrInvalidSizeExpr
 	}
 	return uint64(size * multiplier), nil
 }
