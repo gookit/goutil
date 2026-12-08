@@ -18,7 +18,7 @@ func Insert[T any](ls []T, i int, vs ...T) []T {
 	if i < 0 || i > len(ls) {
 		panic("arrutil.Insert: index out of range")
 	}
-	if len(vs) == 0 {
+	if len(vs) == 0 && ls == nil {
 		return ls
 	}
 
