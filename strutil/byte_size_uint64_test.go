@@ -19,6 +19,12 @@ func TestToByteSizeUint64(t *testing.T) {
 		{"18446744073709551615", 18446744073709551615, false},
 		{"18446744073709551616", 0, true},
 		{"-1", 0, true},
+		{"-1B", 0, true},
+		{"-1KB", 0, true},
+		{"-1MB", 0, true},
+		{"-0.5KB", 0, true},
+		{"", 0, true},
+		{"  ", 0, true},
 		{"invalid", 0, true},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
