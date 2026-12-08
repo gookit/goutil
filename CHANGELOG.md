@@ -14,6 +14,18 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil.ToByteSize`**: a negative size was converted to `uint64` without a sign check, so `-1KB`
+  came back as `18446744073709550592` with no error; an empty or whitespace-only input returned
+  `0, nil`. Both report `ErrInvalidSizeExpr` now. `SafeByteSize` and `x/fmtutil` drop the error, so
+  their callers keep returning 0, and `ParseSizeRange` strips the sign of `-1KB` before the call, so
+  `<1KB` still works ([#351](https://github.com/gookit/goutil/pull/351)).
+- **`strutil.SplitN`/`SplitNValid`**: a zero limit returned every node instead of none, unlike
+  `strings.SplitN` and `SplitNTrimmed`. A zero limit gives no results now; a positive and a negative
+  limit keep their behavior ([#352](https://github.com/gookit/goutil/pull/352)).
+- **`arrutil.Insert`**: calling it without values returned the input slice, so changing the result
+  changed the input, against the documented "always returns a new slice". The allocation also
+  happens when no value is inserted now; a nil input still gives nil
+  ([#353](https://github.com/gookit/goutil/pull/353)).
 - **`maputil.ToString`/`StrMapToText`/`ToString2`/`FormatIndent`**: the helpers ranged the map, so
   the same map gave a different string on almost every call — log lines, golden tests and anything
   comparing two of these strings churned between runs. The keys are collected and sorted before
