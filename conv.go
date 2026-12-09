@@ -136,7 +136,7 @@ func ToKind(val any, kind reflect.Kind, fbFunc func(val any) (any, error)) (newV
 	case reflect.Int8:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt8 {
+			if dstV > math.MaxInt8 || dstV < math.MinInt8 {
 				return nil, fmt.Errorf("value overflow int8. val: %v", val)
 			}
 			newVal = int8(dstV)
@@ -144,7 +144,7 @@ func ToKind(val any, kind reflect.Kind, fbFunc func(val any) (any, error)) (newV
 	case reflect.Int16:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt16 {
+			if dstV > math.MaxInt16 || dstV < math.MinInt16 {
 				return nil, fmt.Errorf("value overflow int16. val: %v", val)
 			}
 			newVal = int16(dstV)
@@ -152,7 +152,7 @@ func ToKind(val any, kind reflect.Kind, fbFunc func(val any) (any, error)) (newV
 	case reflect.Int32:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt32 {
+			if dstV > math.MaxInt32 || dstV < math.MinInt32 {
 				return nil, fmt.Errorf("value overflow int32. val: %v", val)
 			}
 			newVal = int32(dstV)
@@ -199,7 +199,7 @@ func ToKind(val any, kind reflect.Kind, fbFunc func(val any) (any, error)) (newV
 	case reflect.Float32:
 		var dstV float64
 		if dstV, err = mathutil.ToFloat(val); err == nil {
-			if dstV > math.MaxFloat32 {
+			if dstV > math.MaxFloat32 || dstV < -math.MaxFloat32 {
 				return nil, fmt.Errorf("value overflow float32. val: %v", val)
 			}
 			newVal = float32(dstV)

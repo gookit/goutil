@@ -140,6 +140,17 @@ func TestConvTo(t *testing.T) {
 		{uint64(math.MaxInt32 + 2), reflect.Int32, nil, false},
 		{uint64(math.MaxUint32 + 2), reflect.Uint32, nil, false},
 		{math.MaxFloat32 * 2.0, reflect.Float32, nil, false},
+		// overflow by a negative value
+		{math.MinInt8 - 1, reflect.Int8, nil, false},
+		{math.MinInt16 - 1, reflect.Int16, nil, false},
+		{int64(math.MinInt32 - 1), reflect.Int32, nil, false},
+		{"-200", reflect.Int8, nil, false},
+		{-math.MaxFloat32 * 2.0, reflect.Float32, nil, false},
+		// min value is not overflow
+		{math.MinInt8, reflect.Int8, int8(math.MinInt8), true},
+		{math.MinInt16, reflect.Int16, int16(math.MinInt16), true},
+		{math.MinInt32, reflect.Int32, int32(math.MinInt32), true},
+		{-math.MaxFloat32, reflect.Float32, float32(-math.MaxFloat32), true},
 	}
 
 	// test for goutil.ConvTo
