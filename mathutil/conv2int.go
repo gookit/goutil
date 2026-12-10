@@ -136,10 +136,16 @@ func ToIntWith(in any, optFns ...ConvOptionFn[int]) (iVal int, err error) {
 		if opt != nil && opt.StrictMode {
 			return 0, comdef.ErrConvType
 		}
+		if float32OverflowsInt(float64(tVal)) {
+			return 0, fmt.Errorf("value overflow int32. input: %v", tVal)
+		}
 		iVal = int(tVal)
 	case float64:
 		if opt != nil && opt.StrictMode {
 			return 0, comdef.ErrConvType
+		}
+		if float32OverflowsInt(tVal) {
+			return 0, fmt.Errorf("value overflow int32. input: %v", tVal)
 		}
 		iVal = int(tVal)
 	case time.Duration:
@@ -289,6 +295,10 @@ func ToInt64With(in any, optFns ...ConvOptionFn[int64]) (i64 int64, err error) {
 			err = comdef.ErrConvType
 			return
 		}
+		if floatOverflowsInt64(float64(tVal)) {
+			err = fmt.Errorf("value overflow int64. input: %v", tVal)
+			return
+		}
 		i64 = int64(tVal)
 	case float64:
 		// in strict mode, cannot convert float to int
@@ -296,8 +306,8 @@ func ToInt64With(in any, optFns ...ConvOptionFn[int64]) (i64 int64, err error) {
 			err = comdef.ErrConvType
 			return
 		}
-		if tVal > math.MaxInt64 {
-			err = comdef.ErrConvType
+		if floatOverflowsInt64(tVal) {
+			err = fmt.Errorf("value overflow int64. input: %v", tVal)
 			return
 		}
 		i64 = int64(tVal)
@@ -698,4 +708,22 @@ func TryStrUint64(s string) (uint64, error) {
 		}
 	}
 	return u64, err
+}
+
+/*************************************************************
+ * helpers
+ *************************************************************/
+
+// floatOverflowsInt64 reports whether the float value cannot be represented as
+// an int64. The upper bound is exclusive: 2^63 is the first float64 above
+// math.MaxInt64, and the largest float64 below it still fits.
+func floatOverflowsInt64(fVal float64) bool {
+	return math.IsNaN(fVal) || fVal >= math.MaxInt64 || fVal < math.MinInt64
+}
+
+// float32OverflowsInt reports whether the float value cannot be represented as
+// an int. ToInt keeps the int32 range on every platform, as the other kinds it
+// accepts do.
+func float32OverflowsInt(fVal float64) bool {
+	return math.IsNaN(fVal) || fVal > math.MaxInt32 || fVal < math.MinInt32
 }
