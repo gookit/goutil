@@ -14,6 +14,13 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`ToKind`/`reflects.ConvToKind`**: only the upper bound was checked for `int8`, `int16`, `int32` and
+  `float32`, so a value below the minimum wrapped around with no error — `ToKind(-200, reflect.Int8)`
+  gave `int8(56)`, and `-1e39` to `float32` gave `-Inf`. Both bounds are checked now, with the same
+  error as the max side; the minimum values themselves still convert. This also reaches
+  `structs.InitDefaults` (a `default:"-200"` on an `int8` field used to store `56`) and
+  `structs.SetValues`, which report the overflow instead of writing a wrong value
+  ([#355](https://github.com/gookit/goutil/pull/355)).
 - **`strutil.ToByteSize`**: a negative size was converted to `uint64` without a sign check, so `-1KB`
   came back as `18446744073709550592` with no error; an empty or whitespace-only input returned
   `0, nil`. Both report `ErrInvalidSizeExpr` now. `SafeByteSize` and `x/fmtutil` drop the error, so
