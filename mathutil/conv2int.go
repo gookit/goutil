@@ -136,16 +136,16 @@ func ToIntWith(in any, optFns ...ConvOptionFn[int]) (iVal int, err error) {
 		if opt != nil && opt.StrictMode {
 			return 0, comdef.ErrConvType
 		}
-		if float32OverflowsInt(float64(tVal)) {
-			return 0, fmt.Errorf("value overflow int32. input: %v", tVal)
+		if floatOverflowsInt(float64(tVal)) {
+			return 0, fmt.Errorf("value overflow int. input: %v", tVal)
 		}
 		iVal = int(tVal)
 	case float64:
 		if opt != nil && opt.StrictMode {
 			return 0, comdef.ErrConvType
 		}
-		if float32OverflowsInt(tVal) {
-			return 0, fmt.Errorf("value overflow int32. input: %v", tVal)
+		if floatOverflowsInt(tVal) {
+			return 0, fmt.Errorf("value overflow int. input: %v", tVal)
 		}
 		iVal = int(tVal)
 	case time.Duration:
@@ -721,9 +721,8 @@ func floatOverflowsInt64(fVal float64) bool {
 	return math.IsNaN(fVal) || fVal >= math.MaxInt64 || fVal < math.MinInt64
 }
 
-// float32OverflowsInt reports whether the float value cannot be represented as
-// an int. ToInt keeps the int32 range on every platform, as the other kinds it
-// accepts do.
-func float32OverflowsInt(fVal float64) bool {
-	return math.IsNaN(fVal) || fVal > math.MaxInt32 || fVal < math.MinInt32
+// floatOverflowsInt reports whether the float value cannot be represented as an
+// int. The upper bound is exclusive, as in floatOverflowsInt64.
+func floatOverflowsInt(fVal float64) bool {
+	return math.IsNaN(fVal) || fVal >= -float64(math.MinInt) || fVal < math.MinInt
 }
