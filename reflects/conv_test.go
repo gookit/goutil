@@ -134,6 +134,10 @@ func TestValueByKind(t *testing.T) {
 		{uint64(23), 23, reflect.Uint64},
 		{float32(23), 23, reflect.Float32},
 		{float64(23), 23, reflect.Float64},
+		// min values are not overflow
+		{int8(math.MinInt8), math.MinInt8, reflect.Int8},
+		{int16(math.MinInt16), math.MinInt16, reflect.Int16},
+		{int32(math.MinInt32), math.MinInt32, reflect.Int32},
 	}
 	for _, e := range tests {
 		val, err := reflects.ValueByKind(e.give, e.kind)
@@ -155,6 +159,11 @@ func TestValueByKind(t *testing.T) {
 		{int64(math.MaxInt32 + 1), reflect.Int32},
 		{int64(math.MaxUint16 + 1), reflect.Uint16},
 		{int64(math.MaxUint32 + 1), reflect.Uint32},
+		// case for overflow by a negative value
+		{-129, reflect.Int8},
+		{math.MinInt16 - 1, reflect.Int16},
+		{int64(math.MinInt32 - 1), reflect.Int32},
+		{-math.MaxFloat32 * 2, reflect.Float32},
 	}
 
 	for _, e := range errTests {

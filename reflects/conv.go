@@ -102,7 +102,7 @@ func ConvToKind(val any, kind reflect.Kind, fallback ...ConvFunc) (rv reflect.Va
 	case reflect.Int8:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt8 {
+			if dstV > math.MaxInt8 || dstV < math.MinInt8 {
 				return rv, fmt.Errorf("value overflow int8. val: %v", val)
 			}
 			rv = reflect.ValueOf(int8(dstV))
@@ -110,7 +110,7 @@ func ConvToKind(val any, kind reflect.Kind, fallback ...ConvFunc) (rv reflect.Va
 	case reflect.Int16:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt16 {
+			if dstV > math.MaxInt16 || dstV < math.MinInt16 {
 				return rv, fmt.Errorf("value overflow int16. val: %v", val)
 			}
 			rv = reflect.ValueOf(int16(dstV))
@@ -118,7 +118,7 @@ func ConvToKind(val any, kind reflect.Kind, fallback ...ConvFunc) (rv reflect.Va
 	case reflect.Int32:
 		var dstV int
 		if dstV, err = mathutil.ToInt(val); err == nil {
-			if dstV > math.MaxInt32 {
+			if dstV > math.MaxInt32 || dstV < math.MinInt32 {
 				return rv, fmt.Errorf("value overflow int32. val: %v", val)
 			}
 			rv = reflect.ValueOf(int32(dstV))
@@ -165,7 +165,7 @@ func ConvToKind(val any, kind reflect.Kind, fallback ...ConvFunc) (rv reflect.Va
 	case reflect.Float32:
 		var dstV float64
 		if dstV, err = mathutil.ToFloat(val); err == nil {
-			if dstV > math.MaxFloat32 {
+			if dstV > math.MaxFloat32 || dstV < -math.MaxFloat32 {
 				return rv, fmt.Errorf("value overflow float32. val: %v", val)
 			}
 			rv = reflect.ValueOf(float32(dstV))
