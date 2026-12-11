@@ -2,6 +2,7 @@ package strutil
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gookit/goutil/comdef"
 )
@@ -29,15 +30,15 @@ const (
 //   - length: 目标长度
 //   - padPos: 填充位置标志（左填充或右填充）
 func Padding(s, pad string, length int, padPos PosFlag) string {
-	return padding(s, pad, len(s), length, padPos)
+	return padding(s, pad, len(s), length, padPos, false)
 }
 
 // Utf8Padding Fill the string to the specified length. use utf8 width.
 func Utf8Padding(s, pad string, wantLen int, padPos PosFlag) string {
-	return padding(s, pad, Utf8Width(s), wantLen, padPos)
+	return padding(s, pad, Utf8Width(s), wantLen, padPos, true)
 }
 
-func padding(s, pad string, sLen, wantLen int, padPos PosFlag) string {
+func padding(s, pad string, sLen, wantLen int, padPos PosFlag, byWidth bool) string {
 	diff := sLen - wantLen
 	if diff >= 0 { // do not need padding.
 		return s
@@ -56,10 +57,41 @@ func padding(s, pad string, sLen, wantLen int, padPos PosFlag) string {
 	if pad == "" {
 		pad = " "
 	}
+	// Repeat the pad string only as far as needed and cut it to the missing
+	// length, so a pad of more than one character (or wider than one column)
+	// still fills the string to exactly the target length.
+	fill := fitPad(pad, -diff, byWidth)
 	if padPos == PosRight { // to right
-		return s + Repeat(pad, -diff)
+		return s + fill
 	}
-	return Repeat(pad, -diff) + s
+	return fill + s
+}
+
+// fitPad returns pad repeated and cut to a length of need. The length is
+// counted in bytes, or in display columns when byWidth is set (Utf8Padding).
+func fitPad(pad string, need int, byWidth bool) string {
+	unit := len(pad)
+	if byWidth {
+		unit = Utf8Width(pad)
+	}
+	if unit <= 0 {
+		// A pad without width (for example only combining marks) cannot fill
+		// anything by columns; fall back to repeating it once per column.
+		unit = 1
+	}
+	rep := Repeat(pad, (need+unit-1)/unit)
+	if byWidth {
+		return utf8Truncate(rep, Utf8Width(rep), need, "")
+	}
+	if len(rep) <= need {
+		return rep
+	}
+	cut := rep[:need]
+	// Don't leave a partial rune at the end of the padding.
+	for len(cut) > 0 && !utf8.ValidString(cut) && utf8.ValidString(rep) {
+		cut = cut[:len(cut)-1]
+	}
+	return cut
 }
 
 // PadLeft a string.
