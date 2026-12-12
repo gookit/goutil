@@ -14,6 +14,19 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`mathutil.ToInt`/`ToInt64`**: a `float32` or `float64` outside the target range was cast without a
+  check and wrapped to `-9223372036854775808` with no error — `ToInt64(math.NaN())`,
+  `ToInt64(math.Pow(2, 63))`, `ToInt64(float32(1e20))` and `ToInt(1e20)` all did this. NaN, ±Inf and
+  out-of-range values report an error now; `math.MinInt64`, the largest `float64` below 2^63 and the
+  range of the platform `int` still convert, and a fraction is still dropped
+  ([#356](https://github.com/gookit/goutil/pull/356)).
+- **`strutil.Padding`/`PadLeft`/`PadRight`/`Utf8Padding`**: the pad string was repeated once per
+  missing byte (or column), so a pad longer than one byte or one column overshot the wanted length —
+  `PadRight("ab", "xy", 7)` gave `"abxyxyxyxyxy"`. The pad is repeated and cut to the missing length
+  now (`"abxyxyx"`), like PHP's `str_pad`; a multi-byte pad is cut on a rune boundary, and a wide
+  character that does not fit in the remaining columns is left out, so the result can be one column
+  short instead of longer. A single-character pad is unchanged
+  ([#358](https://github.com/gookit/goutil/pull/358)).
 - **`ToKind`/`reflects.ConvToKind`**: only the upper bound was checked for `int8`, `int16`, `int32` and
   `float32`, so a value below the minimum wrapped around with no error — `ToKind(-200, reflect.Int8)`
   gave `int8(56)`, and `-1e39` to `float32` gave `-Inf`. Both bounds are checked now, with the same
