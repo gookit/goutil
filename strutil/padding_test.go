@@ -209,3 +209,26 @@ func TestResizeNegativeLength(t *testing.T) {
 	assert.Eq(t, "", strutil.Resize("abc", -1, comdef.Center))
 	assert.Eq(t, "", strutil.Utf8Resize("中文", -1, comdef.Left))
 }
+
+func TestPaddingMultiCharPad(t *testing.T) {
+	cases := []struct {
+		want, s, pad string
+		length       int
+		pos          strutil.PosFlag
+	}{
+		{"abxyxyx", "ab", "xy", 7, strutil.PosRight},
+		{"xyxyxab", "ab", "xy", 7, strutil.PosLeft},
+		{"abxyxy", "ab", "xy", 6, strutil.PosRight},
+		{"abcxy", "abc", "xy", 5, strutil.PosRight},
+		{"abé", "ab", "éx", 4, strutil.PosRight},
+	}
+	for _, c := range cases {
+		assert.Eq(t, c.want, strutil.Padding(c.s, c.pad, c.length, c.pos))
+	}
+
+	assert.Eq(t, "ab日本", strutil.Utf8Padding("ab", "日本", 6, strutil.PosRight))
+	assert.Eq(t, "日本ab", strutil.Utf8Padding("ab", "日本", 6, strutil.PosLeft))
+	// A wide pad character that does not fit in the remaining columns is left out.
+	assert.Eq(t, "ab日", strutil.Utf8Padding("ab", "日本", 5, strutil.PosRight))
+	assert.Eq(t, "你好--", strutil.Utf8Padding("你好", "-", 6, strutil.PosRight))
+}
