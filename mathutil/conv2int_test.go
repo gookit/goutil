@@ -3,9 +3,11 @@ package mathutil_test
 import (
 	"encoding/json"
 	"math"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/gookit/goutil/maputil"
 	"github.com/gookit/goutil/mathutil"
 	"github.com/gookit/goutil/x/assert"
 )
@@ -295,4 +297,84 @@ func TestTryStrIntX(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestToIntFloatOverflow(t *testing.T) {
+	is := assert.New(t)
+
+	// values that do not fit are reported instead of wrapping
+	for _, in := range []any{
+		math.Pow(2, 63), // the first float64 above math.MaxInt64
+		math.NaN(),
+		math.Inf(1),
+		math.Inf(-1),
+		float32(1e20),
+		float32(-1e20),
+	} {
+		iVal, err := mathutil.ToInt(in)
+		is.Err(err, "input: %v", in)
+		is.Eq(0, iVal)
+	}
+
+	// values inside the int range still convert, dropping the fraction
+	iVal, err := mathutil.ToInt(2.9)
+	is.NoErr(err)
+	is.Eq(2, iVal)
+
+	iVal, err = mathutil.ToInt(float32(-2.9))
+	is.NoErr(err)
+	is.Eq(-2, iVal)
+
+	if strconv.IntSize == 64 {
+		// the int32 ceiling is not the int range: floats above it convert
+		iVal, err = mathutil.ToInt(float64(math.MaxInt32) + 1)
+		is.NoErr(err)
+		is.Eq(int64(math.MaxInt32+1), int64(iVal))
+	}
+}
+
+// encoding/json decodes every number to float64, so large ids and millisecond
+// timestamps reach ToInt as floats.
+func TestToIntJSONNumber(t *testing.T) {
+	if strconv.IntSize != 64 {
+		t.Skip("the timestamp below does not fit in a 32-bit int")
+	}
+
+	is := assert.New(t)
+
+	var m map[string]any
+	is.NoErr(json.Unmarshal([]byte(`{"ts": 1765371000000}`), &m))
+
+	is.Eq(1765371000000, maputil.Data(m).Int("ts"))
+
+	iVal, err := mathutil.ToInt(m["ts"])
+	is.NoErr(err)
+	is.Eq(int64(1765371000000), int64(iVal))
+}
+
+func TestToInt64FloatOverflow(t *testing.T) {
+	is := assert.New(t)
+
+	// values that do not fit are reported instead of wrapping
+	for _, in := range []any{
+		math.Pow(2, 63), // the first float64 above math.MaxInt64
+		math.Pow(-2, 63) - 2048,
+		math.NaN(),
+		math.Inf(1),
+		math.Inf(-1),
+		float32(1e20),
+	} {
+		i64Val, err := mathutil.ToInt64(in)
+		is.Err(err, "input: %v", in)
+		is.Eq(int64(0), i64Val)
+	}
+
+	// the largest float64 below 2^63, and math.MinInt64 itself, still fit
+	i64Val, err := mathutil.ToInt64(math.Pow(2, 63) - 1024)
+	is.NoErr(err)
+	is.Eq(int64(9223372036854774784), i64Val)
+
+	i64Val, err = mathutil.ToInt64(math.Pow(-2, 63))
+	is.NoErr(err)
+	is.Eq(int64(math.MinInt64), i64Val)
 }
