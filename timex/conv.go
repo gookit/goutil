@@ -194,7 +194,7 @@ type ParseRangeOpt struct {
 	AutoSort bool
 	// SepChar is the separator char for time range string. default is '~'
 	SepChar byte
-	// BeforeFn hook for before parse time string.
+	// BeforeFn transforms the entire expression once before trimming and parsing.
 	BeforeFn func(string) string
 	// KeywordFn is the function for parse keyword time string.
 	KeywordFn func(string) (time.Time, time.Time, error)
@@ -242,6 +242,9 @@ func ensureOpt(opt *ParseRangeOpt) *ParseRangeOpt {
 //	fmt.Println(start, end)
 func ParseRange(expr string, opt *ParseRangeOpt) (start, end time.Time, err error) {
 	opt = ensureOpt(opt)
+	if opt.BeforeFn != nil {
+		expr = opt.BeforeFn(expr)
+	}
 	expr = strings.TrimSpace(expr)
 	if expr == "" {
 		err = fmt.Errorf("invalid time range expr %q", expr)
