@@ -135,3 +135,27 @@ func TestWordWrap_preservesWordSeparators(t *testing.T) {
 		})
 	}
 }
+
+// A spacing mark takes a column of its own but is drawn with the base before
+// it: the vowel signs of "किताब" and "हिन्दी", the sara am of "ทำงาน". Cutting
+// between them leaves the mark alone at the start of the next piece.
+func TestTextCutsKeepSpacingMarksWithBase(t *testing.T) {
+	// किताब: क ि त ा ब, "कि" and "ता" are one cluster each
+	hindi := "\u0915\u093f\u0924\u093e\u092c"
+	// ทำงาน: ท ำ ง า น, only "ทำ" is a cluster of two runes
+	thai := "\u0e17\u0e33\u0e07\u0e32\u0e19"
+
+	assert.Eq(t, "", strutil.Truncate(hindi, 1, ""))
+	assert.Eq(t, "\u0915\u093f", strutil.Truncate(hindi, 2, ""))
+	assert.Eq(t, "\u0915\u093f", strutil.Truncate(hindi, 3, ""))
+	assert.Eq(t, "\u0e17\u0e33", strutil.Truncate(thai, 2, ""))
+	assert.Eq(t, "\u0e17\u0e33\u0e07", strutil.Truncate(thai, 3, ""))
+
+	assert.Eq(t, []string{"\u0915\u093f", "\u0924\u093e", "\u092c"}, strutil.Utf8Split(hindi, 1))
+	assert.Eq(t, []string{"\u0915\u093f", "\u0924\u093e\u092c"}, strutil.Utf8Split(hindi, 3))
+	assert.Eq(t, []string{"\u0e17\u0e33", "\u0e07", "\u0e32", "\u0e19"}, strutil.Utf8Split(thai, 1))
+
+	assert.Eq(t, "\u0915\u093f\n\u0924\u093e\n\u092c", strutil.WidthWrap(hindi, 1))
+	assert.Eq(t, "\u0915\u093f\n\u0924\u093e\u092c", strutil.WidthWrap(hindi, 3))
+	assert.Eq(t, "\u0e17\u0e33\n\u0e07\n\u0e32\n\u0e19", strutil.WidthWrap(thai, 1))
+}
