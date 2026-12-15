@@ -14,6 +14,13 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex.AddDay`/`Tomorrow`/`Yesterday`**: in a zone whose DST change happens at midnight the
+  target wall time does not exist, and `AddDate` moved it back onto the previous date — from
+  2026-09-05 00:30 in America/Santiago, adding a day gave 2026-09-05 23:30 instead of
+  2026-09-06 01:30. A day that lands on such a gap now keeps the intended date, at the first clock
+  time that exists in it, using the offset before the transition. A date that never existed at all
+  (Pacific/Apia skipped 2011-12-30) is left as `AddDate` returns it
+  ([#362](https://github.com/gookit/goutil/pull/362)).
 - **`timex` `AddDay`/`SubDay`/`DayAgo`/`Yesterday`/`Tomorrow`**: they added multiples of 24 hours, so
   on a day that switches to or from daylight saving time the result was off by an hour — at 00:30 on
   a 25-hour day `Tomorrow()` landed on the same date. They advance the local date by calendar days
