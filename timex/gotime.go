@@ -36,7 +36,7 @@ func SetLocalByName(tzName string) error {
 
 // NowAddDay add some day time from now
 func NowAddDay(day int) time.Time {
-	return time.Now().AddDate(0, 0, day)
+	return AddDay(time.Now(), day)
 }
 
 // NowAddHour add some hour time from now
@@ -71,7 +71,25 @@ func NowHourEnd() time.Time {
 
 // AddDay add some day time for given time
 func AddDay(t time.Time, day int) time.Time {
-	return t.AddDate(0, 0, day)
+	next := t.AddDate(0, 0, day)
+	y, m, d := t.Date()
+	if next.Day() == d+day {
+		return next
+	}
+
+	// In a midnight gap, AddDate can normalize a missing local time
+	// onto the previous date. Compute the intended wall time without DST.
+	h, min, sec := t.Clock()
+	wall := time.Date(y, m, d+day, h, min, sec, t.Nanosecond(), time.UTC)
+	if next.Day() != wall.Day() {
+		// Reuse the pre-transition offset to move forward across the gap.
+		_, offset := next.Zone()
+		other := wall.Add(-time.Duration(offset) * time.Second).In(t.Location())
+		if other.Day() == wall.Day() {
+			return other
+		}
+	}
+	return next
 }
 
 // AddHour add some hour time for given time

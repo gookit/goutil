@@ -182,3 +182,28 @@ func TestCalendarDaysAcrossDST(t *testing.T) {
 		assert.Eq(t, start, timex.New(next).DayAgo(1).Time)
 	}
 }
+
+func TestCalendarDaysAcrossMidnightGap(t *testing.T) {
+	for _, tc := range []struct {
+		zone  string
+		year  int
+		month time.Month
+		day   int
+	}{
+		{"America/Santiago", 2026, time.September, 6},
+		{"Atlantic/Azores", 2027, time.March, 28},
+	} {
+		t.Run(tc.zone, func(t *testing.T) {
+			loc, err := time.LoadLocation(tc.zone)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The clock jumps from midnight to 01:00 on the target date.
+			before := time.Date(tc.year, tc.month, tc.day-1, 0, 30, 0, 123, loc)
+			after := time.Date(tc.year, tc.month, tc.day+1, 0, 30, 0, 123, loc)
+			want := time.Date(tc.year, tc.month, tc.day, 1, 30, 0, 123, loc)
+			assert.Eq(t, want, timex.New(before).Tomorrow().Time)
+			assert.Eq(t, want, timex.New(after).Yesterday().Time)
+		})
+	}
+}
