@@ -2,9 +2,7 @@ package comfunc
 
 import (
 	"fmt"
-	"math"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -132,21 +130,28 @@ func parseLongUnit(ss []string, bts []byte) []byte {
 }
 
 func appendNumToBytes(bts []byte, num string, multiple int) []byte {
-	if strings.ContainsRune(num, '.') {
-		f, _ := strconv.ParseFloat(num, 64) // is float number
-		val := f * float64(multiple)
-
-		// 使用 Float 保留两位小数 -> 会始终有两位小数，即使是N.00
-		// bts = strconv.AppendFloat(bts, val, 'f', 2, 64)
-
-		// 四舍五入到两位小数
-		rounded := math.Round(val*100) / 100
-		// 使用 AppendFloat 自动去除末尾的 .0 或 .00
-		bts = strconv.AppendFloat(bts, rounded, 'f', -1, 64)
-	} else {
-		n, _ := strconv.Atoi(num)
-		bts = strconv.AppendInt(bts, int64(n*multiple), 10)
+	// num is a decimal like "12" or "1.25" (matched by durStrRegL2).
+	// Multiply it digit by digit: this is exact (a float64 is not: 1.2*24 = 28.799999999999997),
+	// it cannot wrap around like an int, and it takes linear time for a long num.
+	// A too big value is left to time.ParseDuration(), it returns an error.
+	start := len(bts)
+	carry := 0
+	for i := len(num) - 1; i >= 0; i-- {
+		if num[i] == '.' {
+			bts = append(bts, '.')
+			continue
+		}
+		v := int(num[i]-'0')*multiple + carry
+		bts = append(bts, byte('0'+v%10))
+		carry = v / 10
+	}
+	for ; carry > 0; carry /= 10 {
+		bts = append(bts, byte('0'+carry%10))
 	}
 
+	// the digits were added from the last one, so reverse them
+	for i, j := start, len(bts)-1; i < j; i, j = i+1, j-1 {
+		bts[i], bts[j] = bts[j], bts[i]
+	}
 	return bts
 }

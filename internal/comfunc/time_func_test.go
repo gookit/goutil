@@ -59,6 +59,12 @@ func TestToDuration(t *testing.T) {
 		{s: "1.5d", want: 36 * time.Hour},
 		{s: "3d", want: 3 * 24 * time.Hour},
 		{s: "2w", want: 2 * 7 * 24 * time.Hour},
+		// a fraction must not be rounded to 0.01h
+		{s: "0.001d", want: 86400 * time.Millisecond},
+		{s: "0.0001d", want: 8640 * time.Millisecond},
+		{s: "1.001d", want: 24*time.Hour + 86400*time.Millisecond},
+		{s: "0.001w", want: 604800 * time.Millisecond},
+		{s: "0.0001month", want: 259200 * time.Millisecond},
 		// long unit
 		{s: "1hour", want: time.Hour},
 		{s: "-21hours", want: -time.Hour * 21},
@@ -92,6 +98,13 @@ func TestToDuration(t *testing.T) {
 		assert.ErrMsg(t, err, "invalid duration string: d2")
 		_, err = comfunc.ToDuration("a3d")
 		assert.Err(t, err)
+
+		// too big for time.Duration: must not wrap around
+		for _, s := range []string{"9223372036854775807d", "99999999999999999999d", "768614336404564651d"} {
+			got, err := comfunc.ToDuration(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, time.Duration(0), got, "input: %s", s)
+		}
 	})
 
 }
