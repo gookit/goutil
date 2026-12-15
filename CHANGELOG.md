@@ -14,6 +14,23 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex` `AddDay`/`SubDay`/`DayAgo`/`Yesterday`/`Tomorrow`**: they added multiples of 24 hours, so
+  on a day that switches to or from daylight saving time the result was off by an hour — at 00:30 on
+  a 25-hour day `Tomorrow()` landed on the same date. They advance the local date by calendar days
+  now, like the package-level `timex.AddDay(t, day)` and the `yesterday`/`today` keywords already
+  did, keeping the wall clock time. On a DST day the result differs from before by an hour
+  ([#361](https://github.com/gookit/goutil/pull/361)).
+- **`strutil.Truncate`/`Utf8Split`/`WidthWrap`**: a spacing combining mark (the Devanagari vowel
+  signs, `unicode.Mc`, and the Thai/Lao sara am) takes a column of its own but is drawn on the base
+  before it, and the cut could land between the two — `Utf8Split("किताब", 1)` started a piece with a
+  lone vowel sign, `WidthWrap("ทำงาน", 1)` put the sara am on a line of its own. A base that does not
+  fit moves to the next piece together with its following spacing and zero-width marks now; a single
+  cluster wider than the wanted width still takes a piece of its own, and a string without such
+  marks is unchanged ([#360](https://github.com/gookit/goutil/pull/360)).
+- **`timex.ParseRange`**: `ParseRangeOpt.BeforeFn` was documented as a hook that preprocesses the
+  expression, but it was never called, so a caller that replaced `" to "` with `"~"` still got an
+  invalid keyword error for `"-1h to 2h"`. It runs once on the original expression before trimming
+  and parsing now ([#359](https://github.com/gookit/goutil/pull/359)).
 - **`mathutil.ToInt`/`ToInt64`**: a `float32` or `float64` outside the target range was cast without a
   check and wrapped to `-9223372036854775808` with no error — `ToInt64(math.NaN())`,
   `ToInt64(math.Pow(2, 63))`, `ToInt64(float32(1e20))` and `ToInt(1e20)` all did this. NaN, ±Inf and
