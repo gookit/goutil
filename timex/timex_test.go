@@ -85,7 +85,7 @@ func TestTimeX_DateFormat(t *testing.T) {
 }
 
 func TestTimeX_AddDay(t *testing.T) {
-	tx := timex.Now()
+	tx := timex.New(time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC))
 
 	yd := tx.Yesterday()
 	yd1 := tx.AddDay(-1)
@@ -163,4 +163,22 @@ func TestTimeX_UnmarshalJSON(t *testing.T) {
 	assert.Err(t, err)
 
 	assert.Nil(t, tx.UnmarshalJSON([]byte("null")))
+}
+
+func TestCalendarDaysAcrossDST(t *testing.T) {
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, start := range []time.Time{
+		time.Date(2024, time.March, 9, 23, 30, 0, 0, loc),
+		time.Date(2024, time.November, 3, 0, 30, 0, 0, loc),
+	} {
+		next := timex.AddDay(start, 1)
+		tx := timex.New(start)
+		assert.Eq(t, next, tx.Tomorrow().Time)
+		assert.Eq(t, next, tx.DayAfter(1).Time)
+		assert.Eq(t, start, timex.New(next).Yesterday().Time)
+		assert.Eq(t, start, timex.New(next).DayAgo(1).Time)
+	}
 }

@@ -148,19 +148,19 @@ func (t *Time) DateFormat(template string) string {
 }
 
 // Yesterday got day ago time for the time
-func (t *Time) Yesterday() *Time { return t.AddSeconds(-OneDaySec) }
+func (t *Time) Yesterday() *Time { return t.SubDay(1) }
 
 // DayAgo get some day ago time for the time
-func (t *Time) DayAgo(day int) *Time { return t.AddSeconds(-day * OneDaySec) }
+func (t *Time) DayAgo(day int) *Time { return t.SubDay(day) }
 
-// AddDay add some daytime for the time
-func (t *Time) AddDay(day int) *Time { return t.AddSeconds(day * OneDaySec) }
+// AddDay advances the local date by the given number of calendar days.
+func (t *Time) AddDay(day int) *Time { return New(AddDay(t.Time, day)) }
 
-// SubDay add some day time for the time
-func (t *Time) SubDay(day int) *Time { return t.AddSeconds(-day * OneDaySec) }
+// SubDay subtracts calendar days from the local date.
+func (t *Time) SubDay(day int) *Time { return t.AddDay(-day) }
 
 // Tomorrow time. get tomorrow time for the time
-func (t *Time) Tomorrow() *Time { return t.AddSeconds(OneDaySec) }
+func (t *Time) Tomorrow() *Time { return t.AddDay(1) }
 
 // DayAfter get some day after time for the time.
 // alias of Time.AddDay()
