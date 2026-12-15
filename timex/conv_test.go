@@ -296,6 +296,30 @@ func TestParseRange(t *testing.T) {
 		assert.Eq(t, timex.ZeroUnix, end.Unix())
 	})
 
+	t.Run("before parsing", func(t *testing.T) {
+		base := bt.T()
+		var inputs []string
+		opt := &timex.ParseRangeOpt{
+			BaseTime: base,
+			BeforeFn: func(expr string) string {
+				inputs = append(inputs, expr)
+				return strings.ReplaceAll(expr, " to ", "~")
+			},
+		}
+
+		start, end, err := timex.ParseRange(" -1h to 2h ", opt)
+		assert.NoError(t, err)
+		assert.Eq(t, []string{" -1h to 2h "}, inputs)
+		assert.Eq(t, base.Add(-time.Hour), start)
+		assert.Eq(t, base.Add(2*time.Hour), end)
+	})
+
+	t.Run("empty expression after preprocessing", func(t *testing.T) {
+		opt := &timex.ParseRangeOpt{BeforeFn: func(string) string { return " " }}
+		_, _, err := timex.ParseRange("1h", opt)
+		assert.Error(t, err)
+	})
+
 	t.Run("auto sort", func(t *testing.T) {
 		opt := &timex.ParseRangeOpt{
 			AutoSort: true,
