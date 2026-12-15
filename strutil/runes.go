@@ -80,6 +80,36 @@ func RuneWidth(r rune) int {
 	return 1
 }
 
+// isSpacingMark reports whether r is drawn as part of the cluster before it
+// although it takes a column of its own: the spacing combining marks (the
+// Devanagari vowel signs, for one) and the Thai and Lao sara am. A line must
+// not end between such a mark and its base.
+func isSpacingMark(r rune) bool {
+	return r == 0x0E33 || r == 0x0EB3 || unicode.Is(unicode.Mc, r)
+}
+
+// clusterStart returns the index of the base that rs[i] is drawn on, which is
+// i itself unless rs[i] is a spacing mark or a zero-width mark.
+func clusterStart(rs []rune, i int) int {
+	for i > 0 && (isSpacingMark(rs[i]) || RuneWidth(rs[i]) == 0 && !unicode.IsControl(rs[i])) {
+		i--
+	}
+	return i
+}
+
+// clusterWidth returns the width of the base rs[0] together with the spacing
+// and zero-width marks that follow it.
+func clusterWidth(rs []rune) int {
+	w := RuneWidth(rs[0])
+	for _, r := range rs[1:] {
+		if !isSpacingMark(r) && (RuneWidth(r) != 0 || unicode.IsControl(r)) {
+			break
+		}
+		w += RuneWidth(r)
+	}
+	return w
+}
+
 // TextWidth utf8 string width. alias of RunesWidth()
 func TextWidth(s string) int { return Utf8Width(s) }
 
@@ -133,6 +163,10 @@ func utf8Truncate(s string, sw, w int, tail string) string {
 		}
 		tmpW += cw
 	}
+	// The rune that did not fit may be a mark: the base goes with it.
+	if i < len(r) {
+		i = clusterStart(r, i)
+	}
 	return string(r[0:i]) + tail
 }
 
@@ -156,9 +190,11 @@ func Utf8Split(s string, w int) []string {
 	var tmpS strings.Builder
 
 	ss := make([]string, 0, sw/w+1)
-	for _, r := range s {
+	rs := []rune(s)
+	for i, r := range rs {
 		rw := RuneWidth(r)
-		if rw > 0 && tmpW+rw > w && tmpS.Len() > 0 {
+		// A base moves to the next chunk with the spacing marks after it.
+		if rw > 0 && !isSpacingMark(r) && tmpW+clusterWidth(rs[i:]) > w && tmpS.Len() > 0 {
 			ss = append(ss, tmpS.String())
 			tmpW = 0
 			tmpS.Reset()
@@ -188,7 +224,8 @@ func WidthWrap(s string, w int) string {
 	var out strings.Builder
 	out.Grow(len(s))
 
-	for _, r := range s {
+	rs := []rune(s)
+	for i, r := range rs {
 		cw := RuneWidth(r)
 		if r == '\n' {
 			out.WriteRune(r)
@@ -198,7 +235,13 @@ func WidthWrap(s string, w int) string {
 
 		// A wide rune can occupy a line on its own. Don't add an empty
 		// line before it or split off its zero-width marks.
-		if tmpW+cw > w && (w < 1 || (tmpW > 0 && cw > 0)) {
+		// The spacing marks after a base are kept on its line: the base goes
+		// to the next one when they do not all fit.
+		need := cw
+		if cw > 0 && !isSpacingMark(r) {
+			need = clusterWidth(rs[i:])
+		}
+		if !isSpacingMark(r) && tmpW+need > w && (w < 1 || (tmpW > 0 && cw > 0)) {
 			out.WriteByte('\n')
 			tmpW = 0
 		}
