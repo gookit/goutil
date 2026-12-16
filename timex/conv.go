@@ -36,7 +36,7 @@ func ElapsedNow(start time.Time) string {
 //
 // eg: 90 * time.Second => "01:30"
 func FormatDuration(d time.Duration) string {
-	seconds := int(d.Seconds())
+	seconds := int64(d / time.Second)
 	if seconds < 0 {
 		seconds = 0
 	}
