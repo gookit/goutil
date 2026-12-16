@@ -45,12 +45,15 @@ func TestFormatDuration(t *testing.T) {
 		{90 * time.Second, "01:30"},
 		{3661 * time.Second, "01:01:01"},
 		{7200 * time.Second, "02:00:00"},
+		{200*24*time.Hour - time.Nanosecond, "4799:59:59"},
+		{200 * 24 * time.Hour, "4800:00:00"},
+		{3_000_000_000 * time.Second, "833333:20:00"},
 		{-1 * time.Second, "00:00"},
 	}
 
 	for _, tt := range tests {
 		result := timex.FormatDuration(tt.input)
-		assert.Eq(t, tt.expected, result)
+		assert.Eq(t, tt.expected, result, "%v", tt.input)
 	}
 }
 
