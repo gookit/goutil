@@ -14,6 +14,16 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex.FormatDuration`**: `d.Seconds()` returns a float64 that rounded `200*24*time.Hour - time.Nanosecond`
+  up to the next second, so 4799:59:59 came out as `4800:00:00`, and on a 32-bit build a duration above
+  2^31 seconds wrapped to `00:00`. The duration is divided as an `int64` now
+  ([#364](https://github.com/gookit/goutil/pull/364)).
+- **`strutil.ToDuration`/`timex.ToDuration`** with the `d`, `w` and `month` units: the value was turned
+  into hours through a float64 rounded to 0.01h and through an `int`, so `0.001d` gave 1m12s instead of
+  1m26.4s, `0.0001d` gave 0s instead of 8.64s, and a huge value like `9223372036854775807d` wrapped
+  around to `-24h` with no error. The hours are computed exactly from the digit string now, and a value
+  too big for `time.Duration` gets the parse error from `time.ParseDuration`
+  ([#363](https://github.com/gookit/goutil/pull/363)).
 - **`timex.AddDay`/`Tomorrow`/`Yesterday`**: in a zone whose DST change happens at midnight the
   target wall time does not exist, and `AddDate` moved it back onto the previous date — from
   2026-09-05 00:30 in America/Santiago, adding a day gave 2026-09-05 23:30 instead of
