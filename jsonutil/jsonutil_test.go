@@ -147,6 +147,11 @@ func TestIsJsonFast(t *testing.T) {
 		{"invalid json", "{a}", false},
 		{"valid json object", `{"a": 1}`, true},
 		{"valid json array", `[1]`, true},
+		{"object with surrounding whitespace", " \t{\"a\": 1}\r\n", true},
+		{"object with space after brace", `{ "a": 1}`, true},
+		{"empty object with space", `{ }`, true},
+		{"array with surrounding whitespace", " [1, 2]\n", true},
+		{"whitespace only", " \t\r\n", false},
 	}
 
 	for _, tc := range testCases {
@@ -163,6 +168,7 @@ func TestIsJsonFast(t *testing.T) {
 	t.Run("IsArray", func(t *testing.T) {
 		assert.True(t, jsonutil.IsArray(`[]`))
 		assert.True(t, jsonutil.IsArray(`[1]`))
+		assert.True(t, jsonutil.IsArray(" [1]\n"))
 		assert.False(t, jsonutil.IsArray(`{"a": 1}`))
 		assert.False(t, jsonutil.IsArray(`a`))
 	})
@@ -171,6 +177,8 @@ func TestIsJsonFast(t *testing.T) {
 	t.Run("IsObject", func(t *testing.T) {
 		assert.True(t, jsonutil.IsObject(`{}`))
 		assert.True(t, jsonutil.IsObject(`{"a": 1}`))
+		assert.True(t, jsonutil.IsObject(" { \"a\": 1}\n"))
+		assert.True(t, jsonutil.IsObject(`{ }`))
 		assert.False(t, jsonutil.IsObject(`[1]`))
 		assert.False(t, jsonutil.IsObject(``))
 		assert.False(t, jsonutil.IsObject(`a`))
