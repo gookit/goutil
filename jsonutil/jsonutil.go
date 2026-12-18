@@ -73,49 +73,73 @@ func IsJSON(s string) bool {
 	return json.Valid([]byte(s))
 }
 
+// jsonBounds returns the indexes of the first and last non-whitespace
+// bytes in s, or -1, -1 when s is all whitespace. JSON whitespace is
+// space, tab, carriage return and line feed.
+func jsonBounds(s string) (int, int) {
+	lo, hi := 0, len(s)-1
+	for lo <= hi && isJSONSpace(s[lo]) {
+		lo++
+	}
+	for hi >= lo && isJSONSpace(s[hi]) {
+		hi--
+	}
+	if lo > hi {
+		return -1, -1
+	}
+	return lo, hi
+}
+
+func isJSONSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\r' || c == '\n'
+}
+
 // IsJSONFast simple and fast check input is valid JSON array or object.
 func IsJSONFast(s string) bool {
-	ln := len(s)
-	if ln < 2 {
+	lo, hi := jsonBounds(s)
+	if hi-lo < 1 {
 		return false
-	}
-	if ln == 2 {
-		return s == "{}" || s == "[]"
 	}
 
 	// object
-	if s[0] == '{' {
-		return s[ln-1] == '}' && s[1] == '"'
+	if s[lo] == '{' {
+		return isJSONObject(s, lo, hi)
 	}
 
 	// array
-	return s[0] == '[' && s[ln-1] == ']'
+	return s[lo] == '[' && s[hi] == ']'
 }
 
 // IsArray check if the string is valid JSON array.
 func IsArray(s string) bool {
-	ln := len(s)
-	if ln < 2 {
+	lo, hi := jsonBounds(s)
+	if hi-lo < 1 {
 		return false
 	}
-	return s[0] == '[' && s[ln-1] == ']'
+	return s[lo] == '[' && s[hi] == ']'
 }
 
 // IsObject check if the string is valid JSON object.
 func IsObject(s string) bool {
-	ln := len(s)
-	if ln < 2 {
+	lo, hi := jsonBounds(s)
+	if hi-lo < 1 {
 		return false
 	}
-	if ln == 2 {
-		return s == "{}"
-	}
+	return isJSONObject(s, lo, hi)
+}
 
-	// object
-	if s[0] == '{' {
-		return s[ln-1] == '}' && s[1] == '"'
+// isJSONObject reports whether s[lo:hi+1] looks like a JSON object: it
+// starts with '{', ends with '}' and the first key (if any) is quoted.
+func isJSONObject(s string, lo, hi int) bool {
+	if s[lo] != '{' || s[hi] != '}' {
+		return false
 	}
-	return false
+	// skip whitespace between '{' and the first key
+	i := lo + 1
+	for i < hi && isJSONSpace(s[i]) {
+		i++
+	}
+	return i == hi || s[i] == '"'
 }
 
 // Match strings and line comments too, so their contents cannot start a block comment.
