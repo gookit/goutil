@@ -88,6 +88,22 @@ func TestMap(t *testing.T) {
 }
 
 func TestChunk(t *testing.T) {
+	t.Run("append keeps other chunks intact", func(t *testing.T) {
+		input := make([]int, 5, 6)
+		copy(input, []int{1, 2, 3, 4, 5})
+		chunks := arrutil.Chunk(input, 2)
+
+		first := append(chunks[0], 9)
+		last := append(chunks[2], 8)
+		assert.Eq(t, []int{1, 2, 9}, first)
+		assert.Eq(t, []int{5, 8}, last)
+		assert.Eq(t, []int{3, 4}, chunks[1])
+		assert.Eq(t, []int{1, 2, 3, 4, 5, 0}, input[:cap(input)])
+
+		chunks[1][0] = 7
+		assert.Eq(t, 7, input[2])
+	})
+
 	// 测试 size <= 0 的情况
 	t.Run("SizeLessThanOrEqualZero", func(t *testing.T) {
 		result := arrutil.Chunk([]int{1, 2, 3}, 0)

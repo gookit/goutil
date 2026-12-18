@@ -124,6 +124,7 @@ func FirstOr[T any](list []T, defVal ...T) T {
 }
 
 // Chunk split slice to chunks by size.
+// Chunks share elements with list, but appending to a chunk leaves list unchanged.
 //
 // eg: [1,2,3,4,5,6,7,8,9,10] -> [[1,2,3,4], [5,6,7,8], [9,10]]
 func Chunk[T any](list []T, size int) [][]T {
@@ -143,7 +144,7 @@ func Chunk[T any](list []T, size int) [][]T {
 		if end > ln {
 			end = ln
 		}
-		chunks = append(chunks, list[i:end])
+		chunks = append(chunks, list[i:end:end])
 	}
 
 	return chunks
