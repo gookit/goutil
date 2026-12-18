@@ -124,10 +124,18 @@ func HourEnd(t time.Time) time.Time {
 	return time.Date(y, m, d, t.Hour(), 59, 59, int(time.Second-time.Nanosecond), t.Location())
 }
 
-// DayStart time for given time
+// DayStart returns the first instant of the local day.
 func DayStart(t time.Time) time.Time {
 	y, m, d := t.Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+	start := time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+	// If midnight was skipped, time.Date may have chosen yesterday's offset
+	// interval. Its upper bound is the first instant of the requested day.
+	if start.Day() != d {
+		if _, until := start.ZoneBounds(); !until.IsZero() {
+			return until
+		}
+	}
+	return start
 }
 
 // DayEnd time for given time

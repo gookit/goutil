@@ -251,13 +251,8 @@ func (t *Time) HourEnd() *Time {
 	return New(newTime)
 }
 
-// DayStart get time at 00:00:00
-func (t *Time) DayStart() *Time {
-	y, m, d := t.Date()
-	newTime := time.Date(y, m, d, 0, 0, 0, 0, t.Location())
-
-	return New(newTime)
-}
+// DayStart returns the first instant of the local day.
+func (t *Time) DayStart() *Time { return New(DayStart(t.Time)) }
 
 // DayEnd get time at 23:59:59
 func (t *Time) DayEnd() *Time {
