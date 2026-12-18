@@ -14,6 +14,17 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`arrutil.Chunk`** returned sub-slices with spare capacity, so appending to one chunk could
+  overwrite the next chunk or the caller's input slice: with `input` `[1 2 3 4 5]` (cap 6),
+  `append(chunks[0], 9)` replaced `input[2]` and `chunks[1][0]`. Each chunk now caps its capacity at
+  its length, so appending allocates instead; indexed writes still update the shared elements
+  ([#366](https://github.com/gookit/goutil/pull/366)).
+- **`secutil.PKCS5UnPadding`** (`PKCS7UnPadding`) panicked on empty input and accepted malformed
+  padding: data ending in a zero byte, or with only the last pad byte checked, passed.
+  `AesCrypt.DecryptString("")` panicked with an index out of range. It now returns `ErrUnPadding`
+  when the data is empty, the pad length is 0 or longer than the data, or any pad byte differs from
+  the pad length
+  ([#365](https://github.com/gookit/goutil/pull/365)).
 - **`timex.FormatDuration`**: `d.Seconds()` returns a float64 that rounded `200*24*time.Hour - time.Nanosecond`
   up to the next second, so 4799:59:59 came out as `4800:00:00`, and on a 32-bit build a duration above
   2^31 seconds wrapped to `00:00`. The duration is divided as an `int64` now
