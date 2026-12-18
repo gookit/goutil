@@ -17,20 +17,26 @@ func PKCS5Padding(ciphertext []byte, blockSize int) []byte {
 	return append(ciphertext, padText...)
 }
 
-// PKCS5UnPadding input data
+// PKCS5UnPadding input data.
+//
+// Returns ErrUnPadding if the data is empty or its padding is invalid:
+// the pad length must be in 1..len(data) and every pad byte must equal it.
 func PKCS5UnPadding(origData []byte) ([]byte, error) {
 	length := len(origData)
+	if length == 0 {
+		return nil, ErrUnPadding
+	}
+
 	delLen := int(origData[length-1])
-
-	if delLen > length {
+	if delLen == 0 || delLen > length {
 		return nil, ErrUnPadding
 	}
 
-	// fix: 检查删除的填充是否是一样的字符，不一样说明 delLen 值是有问题的，无法解码
-	if delLen > 1 && origData[length-1] != origData[length-2] {
-		return nil, ErrUnPadding
+	for _, b := range origData[length-delLen:] {
+		if int(b) != delLen {
+			return nil, ErrUnPadding
+		}
 	}
-
 	return origData[:length-delLen], nil
 }
 
