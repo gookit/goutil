@@ -14,6 +14,18 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex.DayStart`** (and `Time.DayStart`) returned the previous day when the local day starts in a
+  DST gap and `time.Date` chose the pre-transition offset: in America/Santiago on 2026-09-06,
+  `DayStart(01:30)` was 2026-09-05 23:00 instead of 2026-09-06 01:00. It now returns the first valid
+  instant of the day, and `ParseRange` keywords `yesterday`/`tomorrow` use `AddDay`, so asking for
+  `tomorrow` at 00:30 on 2026-09-05 no longer returns 2026-09-05
+  ([#368](https://github.com/gookit/goutil/pull/368)).
+- **`jsonutil.IsJSONFast`/`IsArray`/`IsObject`** rejected valid JSON with whitespace around the value,
+  or between `{` and the first key: `IsJSONFast(" {\"a\": 1}\n")`, `IsJSONFast("{ \"a\": 1}")`,
+  `IsObject("{ }")` and `IsArray(" [1]\n")` returned false while `IsJSON` accepted them. The helpers
+  now trim JSON whitespace (space, tab, CR, LF) at both ends and skip it after `{`; whitespace-only
+  input and unquoted keys are still rejected
+  ([#367](https://github.com/gookit/goutil/pull/367)).
 - **`arrutil.Chunk`** returned sub-slices with spare capacity, so appending to one chunk could
   overwrite the next chunk or the caller's input slice: with `input` `[1 2 3 4 5]` (cap 6),
   `append(chunks[0], 9)` replaced `input[2]` and `chunks[1][0]`. Each chunk now caps its capacity at
