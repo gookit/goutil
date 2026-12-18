@@ -329,11 +329,11 @@ func ParseRange(expr string, opt *ParseRangeOpt) (start, end time.Time, err erro
 		start = DayStart(opt.BaseTime)
 		end = DayEnd(opt.BaseTime)
 	case "yesterday":
-		yd := opt.BaseTime.AddDate(0, 0, -1)
+		yd := AddDay(opt.BaseTime, -1)
 		start = DayStart(yd)
 		end = DayEnd(yd)
 	case "tomorrow":
-		td := opt.BaseTime.AddDate(0, 0, 1)
+		td := AddDay(opt.BaseTime, 1)
 		start = DayStart(td)
 		end = DayEnd(td)
 	default:

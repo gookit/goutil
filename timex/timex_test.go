@@ -204,6 +204,22 @@ func TestCalendarDaysAcrossMidnightGap(t *testing.T) {
 			want := time.Date(tc.year, tc.month, tc.day, 1, 30, 0, 123, loc)
 			assert.Eq(t, want, timex.New(before).Tomorrow().Time)
 			assert.Eq(t, want, timex.New(after).Yesterday().Time)
+
+			start := time.Date(tc.year, tc.month, tc.day, 1, 0, 0, 0, loc)
+			end := time.Date(tc.year, tc.month, tc.day+1, 0, 0, 0, 0, loc).Add(-time.Nanosecond)
+			assert.Eq(t, start, timex.New(want).DayStart().Time)
+			for keyword, base := range map[string]time.Time{
+				"tomorrow":  before,
+				"today":     want,
+				"yesterday": after,
+			} {
+				t.Run(keyword, func(t *testing.T) {
+					gotStart, gotEnd, err := timex.ParseRange(keyword, &timex.ParseRangeOpt{BaseTime: base})
+					assert.NoErr(t, err)
+					assert.Eq(t, start, gotStart)
+					assert.Eq(t, end, gotEnd)
+				})
+			}
 		})
 	}
 }
