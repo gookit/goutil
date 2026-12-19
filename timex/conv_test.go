@@ -260,6 +260,18 @@ func TestParseRange(t *testing.T) {
 		assert.Gte(t, timex.Now().Unix()-end.Unix(), int64(0))
 	})
 
+	t.Run("keyword now with base time", func(t *testing.T) {
+		start, end, err := timex.ParseRange("now", opt)
+		assert.NoError(t, err)
+		assert.Eq(t, bt.Unix(), start.Unix())
+		assert.Eq(t, timex.ZeroUnix, end.Unix())
+
+		start, end, err = timex.ParseRange("now", &timex.ParseRangeOpt{BaseTime: bt.T(), OneAsEnd: true})
+		assert.NoError(t, err)
+		assert.Eq(t, timex.ZeroUnix, start.Unix())
+		assert.Eq(t, bt.Unix(), end.Unix())
+	})
+
 	t.Run("keyword today", func(t *testing.T) {
 		now := timex.Now()
 		start, end, err := timex.ParseRange("today", nil)
