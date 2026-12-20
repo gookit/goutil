@@ -14,6 +14,12 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex.ParseRange`** with the `now` keyword ignored `opt.BaseTime` and always returned the wall
+  clock time: `ParseRange("now", &ParseRangeOpt{BaseTime: base})` gave `time.Now()` instead of
+  `base`, unlike the `now` inside a range (`now~1h`) and the `0`, `today`, `yesterday` and
+  `tomorrow` keywords. `now` now reads `opt.BaseTime`, which defaults to the current time when no
+  base time is set
+  ([#369](https://github.com/gookit/goutil/pull/369)).
 - **`timex.DayStart`** (and `Time.DayStart`) returned the previous day when the local day starts in a
   DST gap and `time.Date` chose the pre-transition offset: in America/Santiago on 2026-09-06,
   `DayStart(01:30)` was 2026-09-05 23:00 instead of 2026-09-06 01:00. It now returns the first valid
