@@ -217,7 +217,7 @@ func ensureOpt(opt *ParseRangeOpt) *ParseRangeOpt {
 
 // ParseRange parse time range expression string to time.Time range.
 //
-//   - "0" will use opt.BaseTime.
+//   - "0" and "now" will use opt.BaseTime.
 //
 // Expression format:
 //
@@ -313,17 +313,11 @@ func ParseRange(expr string, opt *ParseRangeOpt) (start, end time.Time, err erro
 
 	// parse keyword time string
 	switch expr {
-	case "0":
+	case "0", "now":
 		if opt.OneAsEnd {
 			end = opt.BaseTime
 		} else {
 			start = opt.BaseTime
-		}
-	case "now":
-		if opt.OneAsEnd {
-			end = time.Now()
-		} else {
-			start = time.Now()
 		}
 	case "today":
 		start = DayStart(opt.BaseTime)
