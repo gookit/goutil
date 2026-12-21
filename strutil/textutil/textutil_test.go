@@ -223,3 +223,18 @@ func TestParseSimpleINI(t *testing.T) {
 		assert.Empty(t, mp)
 	})
 }
+
+func TestVarReplacer_RenderSimple_parseEnv(t *testing.T) {
+	vp := textutil.NewVarReplacer("{{,}}").WithParseEnv()
+	vars := map[string]string{"dir": "${TEST_RS_HOME}/app", "name": "inhere"}
+
+	testutil.MockEnvValue("TEST_RS_HOME", "/home/a", func(_ string) {
+		assert.Eq(t, "/home/a/app inhere", vp.RenderSimple("{{dir}} {{name}}", vars))
+	})
+	assert.Eq(t, "${TEST_RS_HOME}/app", vars["dir"])
+
+	testutil.MockEnvValue("TEST_RS_HOME", "/home/b", func(_ string) {
+		assert.Eq(t, "/home/b/app inhere", vp.ReplaceSMap("{{dir}} {{name}}", vars))
+	})
+	assert.Eq(t, "${TEST_RS_HOME}/app", vars["dir"])
+}

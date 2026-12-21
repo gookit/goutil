@@ -184,13 +184,14 @@ func (r *VarReplacer) RenderSimple(s string, varMap map[string]string) string {
 	}
 
 	if r.parseEnv {
+		parsed := make(map[string]string, len(varMap))
 		for name, val := range varMap {
 			if strings.Contains(val, "${") {
-				varMap[name] = varexpr.SafeParse(val)
-			} else {
-				varMap[name] = val
+				val = varexpr.SafeParse(val)
 			}
+			parsed[name] = val
 		}
+		varMap = parsed
 	}
 
 	r.Init()
