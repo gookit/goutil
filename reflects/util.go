@@ -38,14 +38,16 @@ func Indirect(v reflect.Value) reflect.Value {
 	return v
 }
 
-// UnwrapAny unwrap reflect.Interface value. otherwise, will return self
+// UnwrapAny unwrap reflect.Interface value. a nil chan, func, map, pointer or slice
+// will return an invalid reflect.Value. otherwise, will return self
 func UnwrapAny(v reflect.Value) reflect.Value {
-	if v.Kind() == reflect.Interface {
+	switch v.Kind() {
+	case reflect.Interface:
 		return v.Elem()
-	}
-
-	if v.IsNil() {
-		return emptyValue
+	case reflect.Chan, reflect.Func, reflect.Map, reflect.Pointer, reflect.Slice, reflect.UnsafePointer:
+		if v.IsNil() {
+			return emptyValue
+		}
 	}
 	return v
 }

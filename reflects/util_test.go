@@ -212,3 +212,28 @@ func TestSetValue_map(t *testing.T) {
 	err = reflects.SetValue(rv, map[int]string{2: "abc"})
 	assert.Err(t, err)
 }
+
+func TestUnwrapAny(t *testing.T) {
+	// interface value is unwrapped
+	sl := []any{"abc"}
+	rv := reflects.UnwrapAny(reflect.ValueOf(sl).Index(0))
+	assert.Eq(t, reflect.String, rv.Kind())
+	assert.Eq(t, "abc", rv.Interface())
+
+	// non-nil values are returned as is, including kinds that cannot be nil
+	for _, val := range []any{1, "str", true, 1.5, struct{}{}, [1]int{2}, []int{1}, map[string]int{}} {
+		rv = reflects.UnwrapAny(reflect.ValueOf(val))
+		assert.True(t, rv.IsValid())
+		assert.Eq(t, val, rv.Interface())
+	}
+
+	// nil values become an invalid value
+	var p *int
+	var m map[string]int
+	var s []int
+	var fn func()
+	for _, val := range []any{p, m, s, fn} {
+		assert.False(t, reflects.UnwrapAny(reflect.ValueOf(val)).IsValid())
+	}
+	assert.False(t, reflects.UnwrapAny(reflect.Value{}).IsValid())
+}
