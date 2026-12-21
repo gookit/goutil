@@ -14,6 +14,12 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil/textutil.VarReplacer.RenderSimple`** (`ReplaceSMap`) wrote the parsed environment
+  variable values back into the caller's map when `WithParseEnv()` was set, so a map with
+  `"dir": "${HOME}/app"` became `"/home/a/app"` after the first render and a later render no
+  longer read the environment again. The parsed values are collected into a new map now, leaving
+  the caller's map unchanged; output is the same
+  ([#370](https://github.com/gookit/goutil/pull/370)).
 - **`timex.ParseRange`** with the `now` keyword ignored `opt.BaseTime` and always returned the wall
   clock time: `ParseRange("now", &ParseRangeOpt{BaseTime: base})` gave `time.Now()` instead of
   `base`, unlike the `now` inside a range (`now~1h`) and the `0`, `today`, `yesterday` and
