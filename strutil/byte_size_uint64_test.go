@@ -26,6 +26,14 @@ func TestToByteSizeUint64(t *testing.T) {
 		{"", 0, true},
 		{"  ", 0, true},
 		{"invalid", 0, true},
+		{"1E", 1 << 60, false},
+		{"1EB", 1 << 60, false},
+		{"2.5eb", 5 << 59, false},
+		{"16EB", 0, true},
+		{"20000PB", 0, true},
+		{"5X", 0, true},
+		{"10q", 0, true},
+		{"3XB", 0, true},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			got, err := strutil.ToByteSize(tc.input)

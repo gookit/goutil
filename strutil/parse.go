@@ -2,6 +2,7 @@ package strutil
 
 import (
 	"errors"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -253,8 +254,12 @@ func ToByteSize(sizeStr string) (uint64, error) {
 		multiplier = 1 << 40
 	case 'p':
 		multiplier = 1 << 50
-	default: // b
+	case 'e':
+		multiplier = 1 << 60
+	case 'b':
 		multiplier = 1
+	default:
+		return 0, ErrInvalidSizeExpr
 	}
 
 	sizeNum := strings.TrimSpace(sizeStr[:lastPos])
@@ -266,5 +271,10 @@ func ToByteSize(sizeStr string) (uint64, error) {
 	if size < 0 {
 		return 0, ErrInvalidSizeExpr
 	}
-	return uint64(size * multiplier), nil
+	bytes := size * multiplier
+	// MaxUint64 rounds up to 1<<64 as a float64, which does not fit
+	if bytes >= math.MaxUint64 {
+		return 0, ErrInvalidSizeExpr
+	}
+	return uint64(bytes), nil
 }
