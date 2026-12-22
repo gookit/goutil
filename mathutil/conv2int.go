@@ -409,6 +409,10 @@ func ToUintWith(in any, optFns ...ConvOptionFn[uint]) (uVal uint, err error) {
 		// try convert to uint64
 		var u64 uint64
 		if u64, err = TryStrUint64(tVal); err == nil {
+			// uint can be 32 bits
+			if u64 > math.MaxUint {
+				return 0, fmt.Errorf("value overflow uint. input: %s", tVal)
+			}
 			uVal = uint(u64)
 		}
 		return
