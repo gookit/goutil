@@ -1,6 +1,12 @@
 package mathutil
 
-import "github.com/gookit/goutil/comdef"
+import (
+	"math"
+	"math/big"
+	"reflect"
+
+	"github.com/gookit/goutil/comdef"
+)
 
 // IsNumeric returns true if the given character is a numeric, otherwise false.
 func IsNumeric(c byte) bool { return c >= '0' && c <= '9' }
@@ -38,6 +44,14 @@ func Compare(first, second any, op string) bool {
 		return false
 	}
 
+	if IsInteger(first) && IsFloat(second) || IsFloat(first) && IsInteger(second) {
+		left, right := exactNumericValue(first), exactNumericValue(second)
+		if left == nil || right == nil {
+			return CompFloat(math.NaN(), 0, op)
+		}
+		return CompValue(left.Cmp(right), 0, op)
+	}
+
 	switch fVal := first.(type) {
 	case float64:
 		if sVal, err := ToFloat(second); err == nil {
@@ -56,6 +70,22 @@ func Compare(first, second any, op string) bool {
 	}
 
 	return false
+}
+
+func exactNumericValue(value any) *big.Float {
+	v := reflect.ValueOf(value)
+	switch v.Kind() {
+	case reflect.Float32, reflect.Float64:
+		f := v.Float()
+		if math.IsNaN(f) {
+			return nil
+		}
+		return big.NewFloat(f)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return new(big.Float).SetInt64(v.Int())
+	default:
+		return new(big.Float).SetUint64(v.Uint())
+	}
 }
 
 // CompInt compare all intX,uintX type value. returns `first op(=,!=,<,<=,>,>=) second`
