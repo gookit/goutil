@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -296,6 +297,81 @@ func TestTryStrIntX(t *testing.T) {
 				assert.Eq(t, uint64(tt.out), v)
 			}
 		}
+	})
+}
+
+func TestTryStrIntOverflow(t *testing.T) {
+	huge := strings.Repeat("9", 400) // too big for a float64 too
+
+	t.Run("Int", func(t *testing.T) {
+		for _, s := range []string{
+			"9223372036854775808", // math.MaxInt64 + 1
+			"-99999999999999999999",
+			"99999999999999999999",
+			"99999999999999999999.5",
+			huge,
+			"-" + huge,
+		} {
+			iVal, err := mathutil.TryStrInt(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, 0, iVal)
+
+			_, err = mathutil.ToInt(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, 7, mathutil.IntOr(s, 7))
+		}
+
+		for _, want := range []int{math.MaxInt, math.MinInt} {
+			iVal, err := mathutil.TryStrInt(strconv.Itoa(want))
+			assert.NoErr(t, err)
+			assert.Eq(t, want, iVal)
+		}
+	})
+
+	t.Run("Int64", func(t *testing.T) {
+		for _, s := range []string{
+			"9223372036854775808", // math.MaxInt64 + 1
+			"-99999999999999999999",
+			"99999999999999999999",
+			"99999999999999999999.5",
+			huge,
+			"-" + huge,
+		} {
+			i64Val, err := mathutil.TryStrInt64(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, int64(0), i64Val)
+
+			_, err = mathutil.ToInt64(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, int64(7), mathutil.Int64Or(s, 7))
+		}
+
+		for _, want := range []int64{math.MaxInt64, math.MinInt64} {
+			i64Val, err := mathutil.TryStrInt64(strconv.FormatInt(want, 10))
+			assert.NoErr(t, err)
+			assert.Eq(t, want, i64Val)
+		}
+	})
+
+	t.Run("Uint64", func(t *testing.T) {
+		for _, s := range []string{
+			"18446744073709551616", // math.MaxUint64 + 1
+			"99999999999999999999",
+			"99999999999999999999.5",
+			huge,
+		} {
+			u64Val, err := mathutil.TryStrUint64(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, uint64(0), u64Val)
+
+			_, err = mathutil.ToUint(s)
+			assert.Err(t, err, "input: %s", s)
+			assert.Eq(t, uint64(7), mathutil.Uint64Or(s, 7))
+		}
+
+		u64Val, err := mathutil.TryStrUint64("18446744073709551615")
+		assert.NoErr(t, err)
+		assert.Eq(t, uint64(math.MaxUint64), u64Val)
 	})
 }
 

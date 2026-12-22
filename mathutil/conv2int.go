@@ -655,11 +655,13 @@ func TryStrInt(s string) (int, error) {
 
 	// handle the case where the string might be a float
 	if err != nil && checkfn.IsNumeric(s) {
-		var floatVal float64
-		if floatVal, err = strconv.ParseFloat(s, 64); err == nil {
-			iVal = int(math.Round(floatVal))
-			err = nil
+		// s is a valid number here, so ParseFloat can only fail on range and then returns ±Inf
+		floatVal, _ := strconv.ParseFloat(s, 64)
+		floatVal = math.Round(floatVal)
+		if floatOverflowsInt(floatVal) {
+			return 0, fmt.Errorf("value overflow int. input: %s", s)
 		}
+		return int(floatVal), nil
 	}
 	return iVal, err
 }
@@ -673,15 +675,17 @@ func TryStrInt64(s string) (int64, error) {
 	if s == "" {
 		return 0, nil
 	}
-	i64, err := strconv.ParseInt(s, 10, 0)
+	i64, err := strconv.ParseInt(s, 10, 64)
 
 	// handle the case where the string might be a float
 	if err != nil && checkfn.IsNumeric(s) {
-		var floatVal float64
-		if floatVal, err = strconv.ParseFloat(s, 64); err == nil {
-			i64 = int64(math.Round(floatVal))
-			err = nil
+		// s is a valid number here, so ParseFloat can only fail on range and then returns ±Inf
+		floatVal, _ := strconv.ParseFloat(s, 64)
+		floatVal = math.Round(floatVal)
+		if floatOverflowsInt64(floatVal) {
+			return 0, fmt.Errorf("value overflow int64. input: %s", s)
 		}
+		return int64(floatVal), nil
 	}
 	return i64, err
 }
@@ -696,16 +700,18 @@ func TryStrUint64(s string) (uint64, error) {
 		return 0, nil
 	}
 
-	// try convert to int64
-	u64, err := strconv.ParseUint(s, 10, 0)
+	// try convert to uint64
+	u64, err := strconv.ParseUint(s, 10, 64)
 
 	// handle the case where the string might be a float
 	if err != nil && checkfn.IsPositiveNum(s) {
-		var floatVal float64
-		if floatVal, err = strconv.ParseFloat(s, 64); err == nil {
-			u64 = uint64(math.Round(floatVal))
-			err = nil
+		// s is a valid number here, so ParseFloat can only fail on range and then returns ±Inf
+		floatVal, _ := strconv.ParseFloat(s, 64)
+		floatVal = math.Round(floatVal)
+		if floatOverflowsUint64(floatVal) {
+			return 0, fmt.Errorf("value overflow uint64. input: %s", s)
 		}
+		return uint64(floatVal), nil
 	}
 	return u64, err
 }
@@ -725,4 +731,10 @@ func floatOverflowsInt64(fVal float64) bool {
 // int. The upper bound is exclusive, as in floatOverflowsInt64.
 func floatOverflowsInt(fVal float64) bool {
 	return math.IsNaN(fVal) || fVal >= -float64(math.MinInt) || fVal < math.MinInt
+}
+
+// floatOverflowsUint64 reports whether the float value cannot be represented as a
+// uint64. The upper bound is exclusive, as in floatOverflowsInt64.
+func floatOverflowsUint64(fVal float64) bool {
+	return math.IsNaN(fVal) || fVal >= math.MaxUint64 || fVal < 0
 }
