@@ -236,20 +236,10 @@ func (t *Time) SubUnix(u time.Time) int {
 }
 
 // HourStart time
-func (t *Time) HourStart() *Time {
-	y, m, d := t.Date()
-	newTime := time.Date(y, m, d, t.Hour(), 0, 0, 0, t.Location())
-
-	return New(newTime)
-}
+func (t *Time) HourStart() *Time { return New(HourStart(t.Time)) }
 
 // HourEnd time
-func (t *Time) HourEnd() *Time {
-	y, m, d := t.Date()
-	newTime := time.Date(y, m, d, t.Hour(), 59, 59, int(time.Second-time.Nanosecond), t.Location())
-
-	return New(newTime)
-}
+func (t *Time) HourEnd() *Time { return New(HourEnd(t.Time)) }
 
 // DayStart returns the first instant of the local day.
 func (t *Time) DayStart() *Time { return New(DayStart(t.Time)) }

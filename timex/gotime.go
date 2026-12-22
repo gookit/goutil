@@ -112,16 +112,30 @@ func AddSec(t time.Time, seconds int) time.Time {
 	return t.Add(time.Duration(seconds) * time.Second)
 }
 
-// HourStart time for given time
-func HourStart(t time.Time) time.Time {
-	y, m, d := t.Date()
-	return time.Date(y, m, d, t.Hour(), 0, 0, 0, t.Location())
+// hourOffset measures the wall clock time since the top of the local hour.
+func hourOffset(t time.Time) time.Duration {
+	_, min, sec := t.Clock()
+	return time.Duration(min)*time.Minute + time.Duration(sec)*time.Second + time.Duration(t.Nanosecond())
 }
 
-// HourEnd time for given time
+// HourStart returns the first instant of the local hour containing t.
+func HourStart(t time.Time) time.Time {
+	// Work from t so a repeated hour keeps the correct UTC offset.
+	start := t.Round(0).Add(-hourOffset(t))
+	// A clock change can also start an hour partway through.
+	if since, _ := t.ZoneBounds(); !since.IsZero() && start.Before(since) {
+		return since
+	}
+	return start
+}
+
+// HourEnd returns the last instant of the local hour containing t.
 func HourEnd(t time.Time) time.Time {
-	y, m, d := t.Date()
-	return time.Date(y, m, d, t.Hour(), 59, 59, int(time.Second-time.Nanosecond), t.Location())
+	end := t.Round(0).Add(time.Hour - hourOffset(t) - time.Nanosecond)
+	if _, until := t.ZoneBounds(); !until.IsZero() && !end.Before(until) {
+		return until.Add(-time.Nanosecond)
+	}
+	return end
 }
 
 // DayStart returns the first instant of the local day.
