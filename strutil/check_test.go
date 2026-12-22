@@ -145,9 +145,15 @@ func TestIsStartOf(t *testing.T) {
 	assert.True(t, strutil.StartsWith("abc", "a"))
 
 	assert.True(t, strutil.IsStartsOf("abc", []string{"a", "b"}))
-	assert.True(t, strutil.StartsWithAny("abc", []string{"a", "c"}))
 	assert.False(t, strutil.IsStartsOf("abc", []string{"d", "e"}))
-	assert.False(t, strutil.StartsWithAny("abc", []string{"d", "e"}))
+}
+
+func TestStartsWithAny(t *testing.T) {
+	prefixes := []string{"http://", "https://"}
+	assert.True(t, strutil.StartsWithAny("https://example.com", prefixes))
+	assert.False(t, strutil.StartsWithAny("example.com/path/http://", prefixes))
+	assert.False(t, strutil.StartsWithAny("example.com", prefixes))
+	assert.False(t, strutil.StartsWithAny("https://example.com", nil))
 }
 
 func TestIsEndOf(t *testing.T) {
