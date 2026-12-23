@@ -14,6 +14,61 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`netutil.IPv6`/`InternalIPv6`** returned the first non-loopback address whatever its family, and
+  via `IPNet.String()` it was a CIDR string: on a dual-stack host `IPv6()` gave `192.168.1.20/24`
+  and `InternalIP()` gave CIDR notation instead of a bare IP. `getFirstIP` now filters by the
+  requested version (`6` requires `To4() == nil`), returns `IP.String()`, and only falls back to a
+  link-local address when no other address matches
+  ([#378](https://github.com/gookit/goutil/pull/378)).
+- **`comfunc.IsDuration`** disagreed with `ToDuration`: it accepted any suffix starting with a unit
+  letter (`IsDuration("1hxyz")` / `"1dayz"` / `"1monthz"` were true while `ToDuration` rejected
+  them) and rejected mixed-case units and the `+1d`, `.5d`, `-.5d` forms `ToDuration` parsed.
+  `IsDuration` and the parsing regexps now use the same explicit unit list, accept the same
+  case-insensitive text and number forms as `time.ParseDuration`
+  ([#379](https://github.com/gookit/goutil/pull/379)).
+- **`strutil.BaseConv`/`BaseConvByTpl`** fed the `-1` of an unknown digit straight into the base
+  conversion on the non-decimal path: `BaseConv("2", 2, 10)` returned `18446744073709551615`,
+  `BaseConv("FF", 16, 10)` returned `18446744073709551599`, and values above `uint64` wrapped to 0.
+  Invalid digits, empty input and `uint64` overflow panic like the decimal path now, and letter
+  digits are accepted case-insensitively when the alphabet has no distinct uppercase digit (`"FF"`
+  in base 16 is 255; base62 still distinguishes case)
+  ([#380](https://github.com/gookit/goutil/pull/380)).
+- **`maputil.MakeByKeys`/`SetByKeys`** reversed the caller's `keys` slice in place (and stripped the
+  index from a slice key such as `list[1]`), so reusing the same `keys` wrote to the wrong path.
+  `MakeByKeys` works on a copy of the keys now
+  ([#381](https://github.com/gookit/goutil/pull/381)).
+- **`maputil.SetByPath`/`DeleteByPath`** panicked when a map on the path was keyed by another type:
+  `map[name]any` panicked with `SetMapIndex ... not assignable to type name`, and `map[any]any`
+  (yaml.v2 output) was rejected by `DeleteByPath`. `mapKeyValue` converts the key for named string
+  key types now, accepts `map[any]any`, and returns an error instead of panicking for a map that
+  cannot have a string key (eg. `map[int]any`)
+  ([#382](https://github.com/gookit/goutil/pull/382)).
+- **`structs.ParseTags`/`ParseReflectTags`/`TagParser`** followed pointer fields into their struct
+  type without remembering visited types, so a self-referencing type (`type Node struct { Next
+  *Node }`) recursed forever and kept allocating. The parser tracks the struct types in the current
+  path now; a field of such a type is still listed with its tags, but its fields are not parsed
+  again (sibling fields sharing a type are still parsed per field)
+  ([#383](https://github.com/gookit/goutil/pull/383)).
+- **`structs.InitDefaults`** stored the env prefix in the shared options, so a nested struct
+  overwrote it and fields after it read the wrong env var (`${HOST}` after a `CHILD_` nested struct
+  read `CHILD_HOST`; moving the field changed the result). The prefix is restored for each field
+  now ([#384](https://github.com/gookit/goutil/pull/384)).
+- **`structs.SetValues`/`BindData`** handled a field missing from the data differently per type: a
+  `time.Time` field panicked, a struct field returned `must provide map for set struct field`, and a
+  nil pointer field was set to a pointer to zero. Missing/nil fields are left alone now; a
+  `BeforeSetFn` hook is still called and can supply a value, and a nil pointer is only allocated
+  when there is a value to set ([#385](https://github.com/gookit/goutil/pull/385)).
+- **`strutil.UpperWord`** treated only ASCII letters as part of a word: `"héllo wörld"` became
+  `"HéLlo WöRld"`, `"élan"` became `"éLan"`, and Cyrillic words stayed lowercase. It uses Unicode
+  letter/mark boundaries now (combining marks stay with their letter, scripts without case still
+  separate words, ASCII output is unchanged)
+  ([#386](https://github.com/gookit/goutil/pull/386)).
+- **`timex.DayEnd`** returned too early or ran into the next day when the last hour of a day was
+  repeated or skipped: in Santiago during the second 23:30 of 2024-04-06 it returned the first
+  23:59:59.999999999 (before the input), and in Dhaka on 2009-06-19 (`23:00` skipped) it returned a
+  time on the next day. It counts back one nanosecond from the following midnight when the normal
+  end lands off the date or before the next midnight; `Time.DayEnd` uses the same helper as
+  `ParseRange` ([#387](https://github.com/gookit/goutil/pull/387)).
 - **`strutil.ToByteSize`** treated any unknown unit suffix as plain bytes: `"1EB"` and `"20EB"`
   returned 1/20, `"5X"` returned 5, `"10q"` returned 10, and values above `MaxUint64` such as
   `"20000PB"` wrapped with no error. It supports `E`/`EB` (`1<<60`) now and returns
