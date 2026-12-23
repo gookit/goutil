@@ -149,6 +149,13 @@ func DayStart(t time.Time) time.Time {
 			return until
 		}
 	}
+	// Date can pick the second midnight. If the day had already begun,
+	// use the offset before the rollback to find the first one.
+	if prev := start.Add(-time.Nanosecond); prev.Day() == d {
+		_, before := prev.Zone()
+		_, after := start.Zone()
+		return start.Add(time.Duration(after-before) * time.Second)
+	}
 	return start
 }
 
