@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gookit/goutil/jsonutil"
+	"github.com/gookit/goutil/testutil"
 	"github.com/gookit/goutil/x/assert"
 )
 
@@ -337,4 +338,14 @@ func TestStripComments_preservesStringValues(t *testing.T) {
 			assert.Eq(t, tt.header, config.Header)
 		})
 	}
+}
+
+// "\/" is a valid JSON escape (RFC 8259), stripping comments must not report it.
+func TestStripComments_escapedSlashIsQuiet(t *testing.T) {
+	testutil.RewriteStderr()
+	got := jsonutil.StripComments(`{"url": "http:\/\/x.com"} // home`)
+	errOut := testutil.RestoreStderr()
+
+	assert.Eq(t, `{"url":"http:\/\/x.com"}`, got)
+	assert.Eq(t, "", errOut)
 }

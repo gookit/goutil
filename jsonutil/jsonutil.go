@@ -167,6 +167,9 @@ func StripComments(src string) string {
 
 	s.Init(strings.NewReader(src))
 	s.Filename = "comments"
+	// Go rejects some JSON escapes, eg "\/". The token text is still returned,
+	// so keep the scanner from printing an error to stderr.
+	s.Error = func(*scanner.Scanner, string) {}
 	s.Mode ^= scanner.SkipComments // don't skip comments
 
 	buf := new(bytes.Buffer)
