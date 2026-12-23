@@ -71,3 +71,30 @@ func TestEachStrAnyMap(t *testing.T) {
 		// do nothing
 	}))
 }
+
+func TestFlatMap_nilValues(t *testing.T) {
+	var nilPtr *int
+	mp := map[string]any{
+		"name": "app",
+		// eg: decoded from JSON {"deleted_at": null}
+		"deleted_at": nil,
+		"count":      nilPtr,
+		"tags":       []any{"go", nil},
+		"nested":     map[string]any{"sub": nil},
+	}
+
+	flatMp := make(map[string]any, len(mp))
+	assert.NotPanics(t, func() {
+		reflects.FlatMap(reflect.ValueOf(mp), func(path string, val reflect.Value) {
+			flatMp[path] = val.Interface()
+		})
+	})
+
+	assert.Eq(t, "app", flatMp["name"])
+	assert.ContainsKeys(t, flatMp, []string{"deleted_at", "count", "tags[0]", "tags[1]", "nested.sub"})
+	assert.Nil(t, flatMp["deleted_at"])
+	assert.Nil(t, flatMp["count"])
+	assert.Eq(t, "go", flatMp["tags[0]"])
+	assert.Nil(t, flatMp["tags[1]"])
+	assert.Nil(t, flatMp["nested.sub"])
+}
