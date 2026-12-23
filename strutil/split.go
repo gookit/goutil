@@ -205,7 +205,7 @@ func SplitInlineComment(val string, strict ...bool) (string, string) {
 // FirstLine from command output
 func FirstLine(output string) string {
 	if i := strings.IndexByte(output, '\n'); i >= 0 {
-		return output[0:i]
+		return strings.TrimSuffix(output[:i], "\r")
 	}
 	return output
 }

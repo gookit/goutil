@@ -8,6 +8,13 @@ import (
 	"github.com/gookit/goutil/x/assert"
 )
 
+func TestFirstLine(t *testing.T) {
+	assert.Eq(t, "hi", strutil.FirstLine("hi\r\nthere"))
+	assert.Eq(t, "hi", strutil.FirstLine("hi\nthere"))
+	assert.Eq(t, "", strutil.FirstLine("\r\nthere"))
+	assert.Eq(t, "hi\r", strutil.FirstLine("hi\r"))
+}
+
 func TestBeforeAfter(t *testing.T) {
 	// BeforeFirst
 	assert.Eq(t, "abc", strutil.BeforeFirst("abc", ":"))

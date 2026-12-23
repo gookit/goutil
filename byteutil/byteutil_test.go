@@ -24,6 +24,8 @@ func TestRandom(t *testing.T) {
 func TestFirstLine(t *testing.T) {
 	bs := []byte("hi\ninhere")
 	assert.Eq(t, []byte("hi"), byteutil.FirstLine(bs))
+	assert.Eq(t, []byte("hi"), byteutil.FirstLine([]byte("hi\r\nthere")))
+	assert.Eq(t, []byte("hi\r"), byteutil.FirstLine([]byte("hi\r")))
 	assert.Eq(t, []byte("hi"), byteutil.FirstLine([]byte("hi")))
 }
 

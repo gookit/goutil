@@ -30,6 +30,7 @@ func PrintCmdline2(c *Cmd) {
 
 // OutputLines split output to lines
 func OutputLines(output string) []string {
+	output = strings.ReplaceAll(output, "\r\n", "\n")
 	output = strings.TrimSuffix(output, "\n")
 	if output == "" {
 		return nil
@@ -40,7 +41,7 @@ func OutputLines(output string) []string {
 // FirstLine from command output
 func FirstLine(output string) string {
 	if i := strings.Index(output, "\n"); i >= 0 {
-		return output[0:i]
+		return strings.TrimSuffix(output[:i], "\r")
 	}
 	return output
 }
