@@ -78,10 +78,10 @@ var TimeMessages = []TimeMessage{
 	{"%d days ago", []int{30 * 86400, 86400}}, // 36hr - 30 day
 	// {"1 week ago", []int{10 * 86400}},          // 7 - 10 days
 	// {"%d weeks ago", []int{30 * 86400, 604800}},  // 10 - 30 days
-	{"1 month ago", []int{45 * 86400}},                 // 31 - 45 days
-	{"%d months ago", []int{319 * 86400, 2592000}},     // 44 - 319 days
-	{"1 year ago", []int{547 * 86400}},                 // 320 - 547 days
-	{"%d years ago", []int{547 * 86400, 12 * 2592000}}, // > 547 days, unit is year
+	{"1 month ago", []int{45 * 86400}},                      // 31 - 45 days
+	{"%d months ago", []int{319 * 86400, 2592000}},          // 44 - 319 days
+	{"1 year ago", []int{547*86400 + 43199}},                // 320 - 547.5 days
+	{"%d years ago", []int{547*86400 + 43199, 365 * 86400}}, // >= 547.5 days, unit is year
 }
 
 // FromNow format time from now, returns like: 1 hour ago, 2 days ago
