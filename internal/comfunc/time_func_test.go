@@ -22,9 +22,20 @@ func TestIsDuration(t *testing.T) {
 		{s: "1d", want: true},
 		{s: "1.3day", want: true},
 		{s: "1day34min", want: true},
+		{s: "1Day", want: true},
+		{s: "1DAY", want: true},
+		{s: "1Hour", want: true},
+		{s: "+1d", want: true},
+		{s: ".5d", want: true},
+		{s: "+.5d", want: true},
 		// error cases
 		{s: "d", want: false},
 		{s: "d2", want: false},
+		{s: "1hxyz", want: false},
+		{s: "1dayz", want: false},
+		{s: "1nonsense", want: false},
+		{s: "1monthz", want: false},
+		{s: "2wxyz", want: false},
 	}
 
 	for _, tt := range tests {
@@ -80,6 +91,12 @@ func TestToDuration(t *testing.T) {
 		// complex
 		{s: "1h34min", want: time.Hour + 34*time.Minute},
 		{s: "1d34min5s", want: 24*time.Hour + 34*time.Minute + 5*time.Second},
+		{s: "+1d", want: 24 * time.Hour},
+		{s: ".5d", want: 12 * time.Hour},
+		{s: "+.5d", want: 12 * time.Hour},
+		{s: "-.5d", want: -12 * time.Hour},
+		{s: "1Day", want: 24 * time.Hour},
+		{s: "2Weeks", want: 14 * 24 * time.Hour},
 	}
 
 	for _, tt := range tests {
@@ -98,6 +115,10 @@ func TestToDuration(t *testing.T) {
 		assert.ErrMsg(t, err, "invalid duration string: d2")
 		_, err = comfunc.ToDuration("a3d")
 		assert.Err(t, err)
+		for _, s := range []string{"1hxyz", "1dayz", "1nonsense", "1monthz", "2wxyz"} {
+			_, err = comfunc.ToDuration(s)
+			assert.Err(t, err, "input: %s", s)
+		}
 
 		// too big for time.Duration: must not wrap around
 		for _, s := range []string{"9223372036854775807d", "99999999999999999999d", "768614336404564651d"} {
