@@ -1,6 +1,7 @@
 package mathutil_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/gookit/goutil/comdef"
@@ -82,6 +83,29 @@ func TestCompare(t *testing.T) {
 	assert.True(t, mathutil.CompInt64(int64(2), 3, comdef.OpLt))
 	assert.True(t, mathutil.CompInt64(int64(22), 3, comdef.OpGt))
 	assert.False(t, mathutil.CompInt64(int64(2), 3, comdef.OpGt))
+}
+
+func TestCompareMixedNumbers(t *testing.T) {
+	for _, tc := range []struct {
+		first, second any
+		op            string
+		want          bool
+	}{
+		{2, 2.5, "<", true},
+		{2, 2.5, "=", false},
+		{2.5, 2, ">", true},
+		{-2, float32(-2.5), ">", true},
+		{uint16(2), float32(2.5), "!=", true},
+		{int64(1<<53) + 1, float64(1 << 53), ">", true},
+		{float64(1 << 53), int64(1<<53) + 1, "<", true},
+		{uint64(math.MaxUint64), float64(1 << 64), "<", true},
+		{1, math.Inf(1), "<", true},
+		{math.Inf(-1), 1, "<", true},
+		{1, math.NaN(), "!=", true},
+		{math.NaN(), 1, "<", false},
+	} {
+		assert.Eq(t, tc.want, mathutil.Compare(tc.first, tc.second, tc.op))
+	}
 }
 
 func TestInRange(t *testing.T) {
