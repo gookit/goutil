@@ -107,15 +107,16 @@ func deleteFrom(child reflect.Value, keys []string) (newChild reflect.Value, rep
 }
 
 // mapKeyValue converts the string key to the key type of the map.
-// It reports false when the map is not keyed by a string kind type.
+// It reports false when the map cannot have a string key. eg: map[int]any
 func mapKeyValue(keyTyp reflect.Type, key string) (reflect.Value, bool) {
+	kv := reflect.ValueOf(key)
+	// a string key, or an any key. eg: map[any]any decoded from yaml.v2
+	if kv.Type().AssignableTo(keyTyp) {
+		return kv, true
+	}
+
 	if keyTyp.Kind() != reflect.String {
 		return reflect.Value{}, false
 	}
-
-	kv := reflect.ValueOf(key)
-	if keyTyp != kv.Type() {
-		kv = kv.Convert(keyTyp)
-	}
-	return kv, true
+	return kv.Convert(keyTyp), true
 }

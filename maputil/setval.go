@@ -109,7 +109,11 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 					break
 				}
 
-				rftK := reflect.ValueOf(key)
+				rftK, isOk := mapKeyValue(rv.Type().Key(), key)
+				if !isOk {
+					err = fmt.Errorf("cannot set key %q to a %s", key, rv.Type())
+					break
+				}
 				tmpV := rv.MapIndex(rftK)
 				if !tmpV.IsValid() {
 					var sliVal reflect.Value
@@ -188,10 +192,15 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 		// set value on last key
 		if isLast {
 			if isMap {
+				rftK, isOk := mapKeyValue(rv.Type().Key(), key)
+				if !isOk {
+					err = fmt.Errorf("cannot set key %q to a %s", key, rv.Type())
+					break
+				}
 				if nv, err = setTypedValue(nv, rv.Type().Elem(), "map value"); err != nil {
 					break
 				}
-				rv.SetMapIndex(reflect.ValueOf(key), nv)
+				rv.SetMapIndex(rftK, nv)
 				break
 			}
 
@@ -242,7 +251,11 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 		}
 
 		if isMap {
-			rftK := reflect.ValueOf(key)
+			rftK, isOk := mapKeyValue(rv.Type().Key(), key)
+			if !isOk {
+				err = fmt.Errorf("cannot set key %q to a %s", key, rv.Type())
+				break
+			}
 			if tmpV := rv.MapIndex(rftK); tmpV.IsValid() {
 				var isPtr bool
 				// get real type: any -> map

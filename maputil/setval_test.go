@@ -320,3 +320,25 @@ func TestSetByPath_mapInSliceElem(t *testing.T) {
 	assert.ErrMsgContains(t, maputil.SetByPath(&mp, "app.items[0].c", "y"), "slice elem#0 type is int")
 	assert.Eq(t, []any{1, map[string]any{"c": "x"}}, mp["app"].(map[string]any)["items"])
 }
+
+func TestSetByPath_typedMapKey(t *testing.T) {
+	type name string
+
+	// a map with a named string key type
+	mp := map[string]any{"top": map[name]any{"k": 1, "sub": map[name]any{"k": 1}}}
+	assert.NoErr(t, maputil.SetByPath(&mp, "top.k", 2))
+	assert.NoErr(t, maputil.SetByPath(&mp, "top.sub.k", 3))
+	assert.NoErr(t, maputil.SetByPath(&mp, "top.list[0]", "a"))
+	assert.Eq(t, map[string]any{"top": map[name]any{
+		"k":    2,
+		"sub":  map[name]any{"k": 3},
+		"list": []string{"a"},
+	}}, mp)
+
+	// a key that cannot be a string is an error, not a panic
+	mp = map[string]any{"top": map[int]any{1: "a"}}
+	for _, path := range []string{"top.1", "top.1.sub", "top.1[0]"} {
+		assert.ErrMsgContains(t, maputil.SetByPath(&mp, path, "b"), "to a map[int]interface {}", path)
+	}
+	assert.Eq(t, map[string]any{"top": map[int]any{1: "a"}}, mp)
+}

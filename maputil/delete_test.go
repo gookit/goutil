@@ -105,3 +105,11 @@ func TestData_DeleteByPath(t *testing.T) {
 	_, has = d["group"]
 	assert.False(t, has)
 }
+
+func TestDeleteByPath_anyKeyMap(t *testing.T) {
+	// eg: decoded from yaml.v2
+	mp := map[string]any{"top": map[any]any{"a": 1, "sub": map[any]any{"b": 2, "c": 3}}}
+	assert.NoErr(t, maputil.DeleteByPath(&mp, "top.a"))
+	assert.NoErr(t, maputil.DeleteByPath(&mp, "top.sub.b"))
+	assert.Eq(t, map[string]any{"top": map[any]any{"sub": map[any]any{"c": 3}}}, mp)
+}
