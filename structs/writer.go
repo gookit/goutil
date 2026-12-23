@@ -147,10 +147,17 @@ func setValues(rv reflect.Value, data map[string]any, opt *SetOptions, envPrefix
 			continue
 		}
 
-		// handle for pointer field
+		// no value for the field, keep it. the hook may still provide one.
+		if val == nil && opt.BeforeSetFn == nil {
+			continue
+		}
+
+		// handle for pointer field. a nil pointer is only set when there is a value.
+		var nilPtr reflect.Value
 		if fv.Kind() == reflect.Pointer {
 			if fv.IsNil() {
-				fv.Set(reflect.New(fv.Type().Elem()))
+				nilPtr = fv
+				fv = reflect.New(fv.Type().Elem())
 			}
 			fv = fv.Elem()
 		}
@@ -161,7 +168,9 @@ func setValues(rv reflect.Value, data map[string]any, opt *SetOptions, envPrefix
 			if val == nil {
 				continue
 			}
-			ok = true // on value is not nil
+		}
+		if nilPtr.IsValid() {
+			nilPtr.Set(fv.Addr())
 		}
 
 		// field is struct
@@ -207,10 +216,8 @@ func setValues(rv reflect.Value, data map[string]any, opt *SetOptions, envPrefix
 		}
 
 		// set field value
-		if ok && val != nil {
-			if err := reflects.SetValue(fv, val); err != nil {
-				es = append(es, err)
-			}
+		if err := reflects.SetValue(fv, val); err != nil {
+			es = append(es, err)
 		}
 	}
 
