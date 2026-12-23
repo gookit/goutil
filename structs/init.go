@@ -95,7 +95,6 @@ func InitDefaults(ptr any, optFns ...InitOptFunc) error {
 
 func initDefaults(rv reflect.Value, opt *InitOptions, envPrefix string) error {
 	rt := rv.Type()
-	opt.EnvPrefix = envPrefix
 
 	for i := 0; i < rt.NumField(); i++ {
 		sf := rt.Field(i)
@@ -108,6 +107,9 @@ func initDefaults(rv reflect.Value, opt *InitOptions, envPrefix string) error {
 		if !hasTag || val == "-" {
 			continue
 		}
+
+		// a nested struct in a previous field may have changed the prefix
+		opt.EnvPrefix = envPrefix
 
 		var childPrefixVar string
 		prefixVar, _ := sf.Tag.Lookup(opt.EnvPrefixTagName)
