@@ -1,9 +1,11 @@
 package strutil
 
 import (
+	"math"
 	"math/big"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/gookit/goutil/x/basefn"
 )
@@ -85,9 +87,27 @@ func BaseConvByTpl(src string, fromBase, toBase string) string {
 			basefn.Panicf("input is not a valid decimal number: %s(%v)", src, err)
 		}
 	} else {
+		if src == "" {
+			basefn.Panicf("input is not a valid number: %s", src)
+		}
 		fLen := uint64(len(fromBase))
 		for _, c := range src {
-			dec = dec*fLen + uint64(strings.IndexRune(fromBase, c))
+			digit := strings.IndexRune(fromBase, c)
+			if digit < 0 {
+				// Letter digits are case-insensitive when the alphabet
+				// has no distinct uppercase digit, as in strconv.
+				digit = strings.IndexRune(fromBase, unicode.ToLower(c))
+			}
+			if digit < 0 {
+				digit = strings.IndexRune(fromBase, unicode.ToUpper(c))
+			}
+			if digit < 0 {
+				basefn.Panicf("input is not a valid base-%d number: %s", fLen, src)
+			}
+			if dec > (math.MaxUint64-uint64(digit))/fLen {
+				basefn.Panicf("input is out of range for uint64: %s", src)
+			}
+			dec = dec*fLen + uint64(digit)
 		}
 	}
 
