@@ -90,15 +90,21 @@ func getLocalIP(ver uint8) string {
 
 func getFirstIP(ver uint8, addrs []net.Addr) string {
 	for _, addr := range addrs {
-		if ipnet, ok := addr.(*net.IPNet); ok && !ipnet.IP.IsLoopback() {
-			// need ip v4
-			if ver == 4 {
-				if ip4 := ipnet.IP.To4(); ip4 != nil {
-					return ip4.String()
-				}
-			} else {
-				return addr.String()
+		ipnet, ok := addr.(*net.IPNet)
+		if !ok || ipnet.IP.IsLoopback() {
+			continue
+		}
+		switch ver {
+		case 4: // need ip v4
+			if ip4 := ipnet.IP.To4(); ip4 != nil {
+				return ip4.String()
 			}
+		case 6: // need ip v6
+			if ipnet.IP.To4() == nil {
+				return ipnet.IP.String()
+			}
+		default:
+			return ipnet.IP.String()
 		}
 	}
 	return ""
