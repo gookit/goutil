@@ -7,22 +7,28 @@ import (
 	"time"
 )
 
+// A duration number, in the forms time.ParseDuration accepts: "1", "1.5", "1." or ".5".
+const durNum = `(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)`
+
 var (
 	// check is duration string. TIP: extend unit d,w.  eg: "1d", "2w"
 	//
 	// time.ParseDuration() is max support hour "h".
-	durStrReg = regexp.MustCompile(`^-?([0-9]+(?:\.[0-9]*)?(ns|us|µs|ms|s|m|h|d|w))+$`)
+	durStrReg = regexp.MustCompile(`(?i)^[+-]?(` + durNum + `(?:ns|us|µs|μs|ms|s|m|h|d|w))+$`)
 
 	// check long duration string. 验证整体格式是否符合
 	//
 	// eg: "1hour", "2hours", "3minutes", "4mins", "5days", "1weeks", "1month"
 	//
-	// time.ParseDuration() is not support long unit.
-	durStrRegL = regexp.MustCompile(`^-?([0-9]+(?:\.[0-9]*)?[nuµsmhdw][a-zA-Z]{0,8})+$`)
+	// Only the units parseLongUnit knows are listed, so a string IsDuration
+	// accepts is one ToDuration can parse: "1hxyz" is not a duration.
+	durStrRegL = regexp.MustCompile(`(?i)^[+-]?(` + durNum +
+		`(?:ns|us|µs|μs|ms|months?|weeks?|days?|hours?|minutes?|mins?|seconds?|secs?|s|m|h|d|w))+$`)
 	// use for parse duration string. see ToDuration()
 	//
 	// NOTE: 解析时，不能加最后的 `+` 会导致只匹配了最后一组 时间单位
-	durStrRegL2 = regexp.MustCompile(`-?([0-9]+(?:\.[0-9]*)?)([nuµsmhdw][a-z]{0,8})`)
+	durStrRegL2 = regexp.MustCompile(`(` + durNum +
+		`)(ns|us|µs|μs|ms|months?|weeks?|days?|hours?|minutes?|mins?|seconds?|secs?|s|m|h|d|w)`)
 )
 
 // IsDuration check the string is a duration string.
