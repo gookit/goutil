@@ -199,3 +199,44 @@ func TestSetValues_useDefaultTag(t *testing.T) {
 	assert.Eq(t, 345, u.Age)
 	assert.Eq(t, "shanghai", u.City)
 }
+
+func TestSetValues_missingValue(t *testing.T) {
+	type Address struct {
+		City string `json:"city"`
+	}
+	type User struct {
+		Name     string     `json:"name"`
+		Age      *int       `json:"age"`
+		Address  Address    `json:"address"`
+		Company  *Address   `json:"company"`
+		Birthday time.Time  `json:"birthday"`
+		LoginAt  *time.Time `json:"login_at"`
+	}
+
+	now := time.Now()
+	keepNil := structs.WithBeforeSetFn(func(_ string, val any, _ reflect.Value) any { return val })
+
+	for _, data := range []map[string]any{
+		{"name": "inhere"},
+		{"name": "inhere", "age": nil, "address": nil, "company": nil, "birthday": nil, "login_at": nil},
+	} {
+		for _, optFns := range [][]structs.SetOptFunc{nil, {keepNil}} {
+			// a field without a value is not changed
+			u := &User{Address: Address{City: "chengdu"}, Birthday: now}
+			assert.NoErr(t, structs.SetValues(u, data, optFns...))
+			assert.Eq(t, &User{Name: "inhere", Address: Address{City: "chengdu"}, Birthday: now}, u)
+		}
+	}
+
+	// the hook can still set a value for a nil pointer field
+	u := &User{}
+	err := structs.SetValues(u, map[string]any{"name": "inhere"}, structs.WithBeforeSetFn(func(name string, val any, _ reflect.Value) any {
+		if name == "Age" {
+			return 23
+		}
+		return val
+	}))
+	assert.NoErr(t, err)
+	assert.Eq(t, 23, *u.Age)
+	assert.Nil(t, u.Company)
+}
