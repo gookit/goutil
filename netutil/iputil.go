@@ -89,19 +89,29 @@ func getLocalIP(ver uint8) string {
 }
 
 func getFirstIP(ver uint8, addrs []net.Addr) string {
+	linkLocal := "" // only used if there is nothing better
 	for _, addr := range addrs {
-		if ipnet, ok := addr.(*net.IPNet); ok && !ipnet.IP.IsLoopback() {
-			// need ip v4
-			if ver == 4 {
-				if ip4 := ipnet.IP.To4(); ip4 != nil {
-					return ip4.String()
-				}
-			} else {
-				return addr.String()
-			}
+		ipnet, ok := addr.(*net.IPNet)
+		if !ok || ipnet.IP.IsLoopback() {
+			continue
+		}
+
+		isIPv4 := ipnet.IP.To4() != nil
+		if (ver == 4 && !isIPv4) || (ver == 6 && isIPv4) {
+			continue
+		}
+
+		// A link-local address (e.g. fe80::1 on macOS lo0, or a
+		// 169.254.x.x IPv4 address) cannot be dialed without its
+		// zone, so only fall back to one if nothing else matches.
+		if !ipnet.IP.IsLinkLocalUnicast() {
+			return ipnet.IP.String()
+		}
+		if linkLocal == "" {
+			linkLocal = ipnet.IP.String()
 		}
 	}
-	return ""
+	return linkLocal
 }
 
 // HostIP returns the IP addresses of the local hostname.
