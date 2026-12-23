@@ -14,6 +14,11 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`reflects.UnwrapAny`** panicked on a value whose kind cannot be nil (an int, struct, array or
+  an invalid `reflect.Value{}`) because it called `IsNil` unconditionally. Only chan, func, map,
+  pointer, slice and unsafe pointer values are checked for nil now; all other values are returned
+  as documented, and nil values still become the invalid `reflect.Value{}`
+  ([#371](https://github.com/gookit/goutil/pull/371)).
 - **`strutil/textutil.VarReplacer.RenderSimple`** (`ReplaceSMap`) wrote the parsed environment
   variable values back into the caller's map when `WithParseEnv()` was set, so a map with
   `"dir": "${HOME}/app"` became `"/home/a/app"` after the first render and a later render no
