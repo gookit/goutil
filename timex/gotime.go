@@ -71,6 +71,9 @@ func NowHourEnd() time.Time {
 
 // AddDay add some day time for given time
 func AddDay(t time.Time, day int) time.Time {
+	if day == 0 {
+		return t
+	}
 	next := t.AddDate(0, 0, day)
 	y, m, d := t.Date()
 	if next.Day() == d+day {
