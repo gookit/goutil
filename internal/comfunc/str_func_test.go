@@ -70,3 +70,47 @@ func TestParseEnvLines_quotedInlineComments(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, `"a" # b`, mp["KEY"])
 }
+
+func TestParseEnvLines_exportPrefixAndBOM(t *testing.T) {
+	// a UTF-8 BOM (eg: .env saved by a Windows editor) must not
+	// become part of the first key or hide the first comment line.
+	mp, err := comfunc.ParseEnvLines("\ufeff# comment\nKEY=val\nOTHER=1", comfunc.ParseEnvLineOption{})
+	assert.NoErr(t, err)
+	assert.Eq(t, "val", mp["KEY"])
+	assert.Eq(t, "1", mp["OTHER"])
+	assert.Len(t, mp, 2)
+
+	mp, err = comfunc.ParseEnvLines("\ufeffKEY=val", comfunc.ParseEnvLineOption{})
+	assert.NoErr(t, err)
+	assert.Eq(t, map[string]string{"KEY": "val"}, mp)
+
+	// shell-style export prefix, common when copying from a shell profile
+	for _, line := range []string{
+		"export KEY=val",
+		"export\tKEY=val",
+		"  export KEY = val",
+	} {
+		mp, err = comfunc.ParseEnvLines(line, comfunc.ParseEnvLineOption{})
+		assert.NoErr(t, err)
+		assert.Eq(t, map[string]string{"KEY": "val"}, mp, line)
+	}
+
+	// a key that is, or merely starts with, "export" is kept as-is
+	for _, line := range []string{"export=val", "exportKEY=val"} {
+		mp, err = comfunc.ParseEnvLines(line, comfunc.ParseEnvLineOption{})
+		assert.NoErr(t, err)
+		assert.Len(t, mp, 1, line)
+		for k := range mp {
+			assert.Eq(t, "val", mp[k], line)
+			assert.True(t, k == "export" || k == "exportKEY", line)
+		}
+	}
+
+	// single line parsing agrees
+	k, v := comfunc.SplitLineToKv("export KEY=val", "=")
+	assert.Eq(t, "KEY", k)
+	assert.Eq(t, "val", v)
+	k, v = comfunc.SplitLineToKv("\ufeffKEY=val", "=")
+	assert.Eq(t, "KEY", k)
+	assert.Eq(t, "val", v)
+}
