@@ -82,6 +82,14 @@ func TestUpperWord(t *testing.T) {
 		assert.Eq(t, tt.want, strutil.UpperWord(tt.give))
 	}
 	assert.Eq(t, "Hi Lo", strutil.UpWords("hi lo"))
+
+	// non-ASCII letters are part of a word
+	assert.Eq(t, "Héllo Wörld", strutil.UpperWord("héllo wörld"))
+	assert.Eq(t, "Élan Vital", strutil.UpperWord("élan vital"))
+	assert.Eq(t, "Привет Мир", strutil.UpperWord("привет мир"))
+	assert.Eq(t, "Cafe\u0301s", strutil.UpperWord("cafe\u0301s"))
+	// letters without case still separate words
+	assert.Eq(t, "中文Abc", strutil.UpperWord("中文abc"))
 }
 
 func TestSnakeCase(t *testing.T) {

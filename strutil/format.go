@@ -45,34 +45,17 @@ func UpperWord(s string) string {
 		return strings.ToUpper(s)
 	}
 
-	inWord := true
-	buf := make([]byte, 0, len(s))
-
-	i := 0
-	rs := []rune(s)
-	if RuneIsLower(rs[i]) {
-		buf = append(buf, []byte(string(unicode.ToUpper(rs[i])))...)
-	} else {
-		buf = append(buf, []byte(string(rs[i]))...)
-	}
-
-	for j := i + 1; j < len(rs); j++ {
-		if !RuneIsWord(rs[i]) && RuneIsWord(rs[j]) {
-			inWord = false
+	inWord := false
+	buf := make([]rune, 0, len(s))
+	for _, r := range s {
+		if !inWord && unicode.IsLower(r) {
+			r = unicode.ToUpper(r)
 		}
-
-		if RuneIsLower(rs[j]) && !inWord {
-			buf = append(buf, []byte(string(unicode.ToUpper(rs[j])))...)
-			inWord = true
-		} else {
-			buf = append(buf, []byte(string(rs[j]))...)
+		// a combining mark belongs to the rune before it
+		if !unicode.IsMark(r) {
+			inWord = unicode.IsLower(r) || unicode.IsUpper(r) || unicode.IsTitle(r)
 		}
-
-		if RuneIsWord(rs[j]) {
-			inWord = true
-		}
-
-		i++
+		buf = append(buf, r)
 	}
 
 	return string(buf)
