@@ -244,13 +244,8 @@ func (t *Time) HourEnd() *Time { return New(HourEnd(t.Time)) }
 // DayStart returns the first instant of the local day.
 func (t *Time) DayStart() *Time { return New(DayStart(t.Time)) }
 
-// DayEnd get time at 23:59:59
-func (t *Time) DayEnd() *Time {
-	y, m, d := t.Date()
-	newTime := time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
-
-	return New(newTime)
-}
+// DayEnd returns the last instant of the local day.
+func (t *Time) DayEnd() *Time { return New(DayEnd(t.Time)) }
 
 // CustomHMS custom change the hour, minute, second for create new time.
 func (t *Time) CustomHMS(hour, min, sec int) *Time {

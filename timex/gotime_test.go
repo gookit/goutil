@@ -39,6 +39,37 @@ func TestNowAddSec(t *testing.T) {
 	assert.True(t, nt.After(nw))
 }
 
+func TestDayEndAcrossDST(t *testing.T) {
+	for _, tc := range []struct {
+		name, zone, instant, end string
+	}{
+		{"repeated last hour", "America/Santiago", "2024-04-07T03:30:00Z",
+			"2024-04-06T23:59:59.999999999-04:00"},
+		{"skipped last hour", "Asia/Dhaka", "2009-06-19T12:00:00Z",
+			"2009-06-19T22:59:59.999999999+06:00"},
+		{"skipped midnight", "America/Santiago", "2024-09-07T16:00:00Z",
+			"2024-09-07T23:59:59.999999999-04:00"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			loc, err := time.LoadLocation(tc.zone)
+			if err != nil {
+				t.Fatal(err)
+			}
+			instant, err := time.Parse(time.RFC3339, tc.instant)
+			if err != nil {
+				t.Fatal(err)
+			}
+			local := instant.In(loc)
+			assert.Eq(t, tc.end, timex.DayEnd(local).Format(time.RFC3339Nano))
+			assert.Eq(t, tc.end, timex.New(local).DayEnd().Format(time.RFC3339Nano))
+
+			_, end, err := timex.ParseRange("today", &timex.ParseRangeOpt{BaseTime: local})
+			assert.NoErr(t, err)
+			assert.Eq(t, tc.end, end.Format(time.RFC3339Nano))
+		})
+	}
+}
+
 func TestHourBoundsAcrossDST(t *testing.T) {
 	for _, tc := range []struct {
 		name, zone, instant, start, end string

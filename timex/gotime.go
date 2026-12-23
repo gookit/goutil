@@ -152,10 +152,16 @@ func DayStart(t time.Time) time.Time {
 	return start
 }
 
-// DayEnd time for given time
+// DayEnd returns the last instant of the local day.
 func DayEnd(t time.Time) time.Time {
 	y, m, d := t.Date()
-	return time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
+	end := time.Date(y, m, d, 23, 59, 59, int(time.Second-time.Nanosecond), t.Location())
+	// A clock change can skip the last hour or repeat it. If Date landed
+	// on tomorrow or picked the first occurrence, count back from midnight.
+	if end.Day() != d || end.Add(time.Nanosecond).Day() == d {
+		return time.Date(y, m, d+1, 0, 0, 0, 0, t.Location()).Add(-time.Nanosecond)
+	}
+	return end
 }
 
 // TodayStart time
