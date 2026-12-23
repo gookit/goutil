@@ -81,10 +81,15 @@ func (p *TagParser) ParseType(rt reflect.Type) error {
 
 	// key is field name.
 	p.tags = make(map[string]maputil.SMap)
-	return p.parseType(rt, "")
+	return p.parseType(rt, "", make(map[reflect.Type]bool))
 }
 
-func (p *TagParser) parseType(rt reflect.Type, parent string) error {
+// parents holds the struct types that are being parsed, a field of such a type is not
+// parsed again. eg: the Next field of `type Node struct { Next *Node }`
+func (p *TagParser) parseType(rt reflect.Type, parent string, parents map[reflect.Type]bool) error {
+	parents[rt] = true
+	defer delete(parents, rt)
+
 	for i := 0; i < rt.NumField(); i++ {
 		sf := rt.Field(i)
 
@@ -119,8 +124,8 @@ func (p *TagParser) parseType(rt reflect.Type, parent string) error {
 		}
 
 		// field is struct.
-		if ft.Kind() == reflect.Struct {
-			err := p.parseType(ft, pathKey)
+		if ft.Kind() == reflect.Struct && !parents[ft] {
+			err := p.parseType(ft, pathKey, parents)
 			if err != nil {
 				return err
 			}

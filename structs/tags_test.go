@@ -7,6 +7,7 @@ import (
 
 	"github.com/gookit/goutil"
 	"github.com/gookit/goutil/dump"
+	"github.com/gookit/goutil/maputil"
 	"github.com/gookit/goutil/structs"
 	"github.com/gookit/goutil/x/assert"
 )
@@ -233,4 +234,35 @@ func TestParseTagValueQuick(t *testing.T) {
 	assert.NotEmpty(t, mp)
 	assert.Eq(t, "", mp.Str("name"))
 	assert.Eq(t, "tom", mp.Str("default"))
+}
+
+type tagNode struct {
+	Name string   `json:"name"`
+	Next *tagNode `json:"next"`
+	Peer *tagPeer `json:"peer"`
+}
+
+type tagPeer struct {
+	Node *tagNode `json:"node"`
+}
+
+func TestParseTags_recursiveType(t *testing.T) {
+	tags, err := structs.ParseTags(tagNode{}, []string{"json"})
+	assert.NoErr(t, err)
+	assert.Eq(t, map[string]maputil.SMap{
+		"Name":      {"json": "name"},
+		"Next":      {"json": "next"},
+		"Peer":      {"json": "peer"},
+		"Peer.Node": {"json": "node"},
+	}, tags)
+
+	// the same type in sibling fields is still parsed for each field
+	type pair struct {
+		Left  tagPeer `json:"left"`
+		Right tagPeer `json:"right"`
+	}
+	tags, err = structs.ParseTags(pair{}, []string{"json"})
+	assert.NoErr(t, err)
+	assert.Eq(t, "name", tags["Left.Node.Name"]["json"])
+	assert.Eq(t, "name", tags["Right.Node.Name"]["json"])
 }
