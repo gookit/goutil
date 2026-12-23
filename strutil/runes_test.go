@@ -61,6 +61,14 @@ func TestUtf8Truncate(t *testing.T) {
 	assert.Eq(t, "hello 你好", strutil.TextTruncate("hello 你好", 20, "..."))
 }
 
+func TestUtf8TruncateWideTail(t *testing.T) {
+	assert.Eq(t, "..", strutil.Utf8Truncate("abcdef", 2, "..."))
+	assert.Eq(t, "", strutil.Utf8Truncate("abc", 0, "..."))
+	assert.Eq(t, "世", strutil.Utf8Truncate("abcdef", 3, "世界"))
+	assert.Eq(t, "", strutil.Utf8Truncate("abc", 1, "कि"))
+	assert.Eq(t, "ab", strutil.Utf8Truncate("ab", 2, "..."))
+}
+
 func TestUtf8Split(t *testing.T) {
 	s := "hello 你好, world 世界"
 	assert.Eq(t, []string{"hello ", "你好, ", "world ", "世界"}, strutil.TextSplit(s, 6))

@@ -151,9 +151,15 @@ func utf8Truncate(s string, sw, w int, tail string) string {
 		return s
 	}
 
+	if tailWidth := TextWidth(tail); tailWidth > w {
+		// Cut the tail itself using the same rune and cluster boundaries.
+		s, tail = tail, ""
+	} else {
+		w -= tailWidth
+	}
+
 	i := 0
 	r := []rune(s)
-	w -= TextWidth(tail)
 
 	tmpW := 0
 	for ; i < len(r); i++ {
