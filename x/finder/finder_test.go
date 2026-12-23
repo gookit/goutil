@@ -3,7 +3,9 @@ package finder_test
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/gookit/goutil/fsutil"
 	"github.com/gookit/goutil/x/assert"
@@ -143,6 +145,29 @@ func TestFinder_OnlyFindDir(t *testing.T) {
 		})
 		assert.Gt(t, ff.Num(), 0)
 	})
+}
+
+func TestFinder_find_withManyCaches(t *testing.T) {
+	dir := t.TempDir()
+	for i := 0; i < 20; i++ {
+		assert.NoErr(t, os.WriteFile(filepath.Join(dir, fmt.Sprintf("file%02d.txt", i)), nil, 0644))
+	}
+
+	f := finder.NewFinder(dir).CacheResult()
+	paths := f.FindPaths()
+	assert.Len(t, paths, 20)
+	assert.Eq(t, 20, f.CacheNum())
+
+	// find again: read from caches
+	done := make(chan []string, 1)
+	go func() { done <- f.FindPaths() }()
+
+	select {
+	case cached := <-done:
+		assert.Eq(t, paths, cached)
+	case <-time.After(5 * time.Second):
+		t.Fatal("find from caches is blocked")
+	}
 }
 
 func TestFileFinder_NoDotFile(t *testing.T) {
