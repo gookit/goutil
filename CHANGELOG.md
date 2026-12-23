@@ -14,6 +14,35 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil.ToByteSize`** treated any unknown unit suffix as plain bytes: `"1EB"` and `"20EB"`
+  returned 1/20, `"5X"` returned 5, `"10q"` returned 10, and values above `MaxUint64` such as
+  `"20000PB"` wrapped with no error. It supports `E`/`EB` (`1<<60`) now and returns
+  `ErrInvalidSizeExpr` for an unknown unit or a result that does not fit in `uint64`. A stray suffix
+  such as `"5X"` or `"5."` is an error now, so `SafeByteSize` returns 0 and `finder.HumanSize`
+  panics on it like on any other invalid size expression
+  ([#372](https://github.com/gookit/goutil/pull/372)).
+- **`mathutil.Compare`** lost precision when an integer and a float were compared: `Compare(2, 2.5,
+  "<")` was false (the fraction was cut off) and `int64(1<<53)+1` compared equal to
+  `float64(1<<53)`. Mixed integer/float operands are compared exactly with `big.Float` now; NaN and
+  infinities keep the usual comparison results
+  ([#373](https://github.com/gookit/goutil/pull/373)).
+- **`timex.HourStart`/`HourEnd`** (and the `Time` methods) built the boundaries from wall-clock
+  `time.Date`, so during a DST fall-back the second 01:30 got a boundary with the earlier offset (its
+  end landed before the instant itself), and a clock change cutting through the hour was not
+  handled. Each boundary is calculated from the supplied instant now and clamped to the current
+  `ZoneBounds` interval when a transition cuts through the hour
+  ([#374](https://github.com/gookit/goutil/pull/374)).
+- **`strutil.StartsWithAny`** was an alias of `HasOneSuffix` by mistake and matched string endings; it
+  is the documented alias of `HasOnePrefix` now
+  ([#375](https://github.com/gookit/goutil/pull/375)).
+- **`mathutil.TryStrInt`/`TryStrInt64`/`TryStrUint64`** returned a wrapped number with a nil error for
+  a numeric string that is too big (`TryStrInt("99999999999999999999")` gave `-9223372036854775808`
+  or `9223372036854775807` depending on arch). The float fallback checks the range before the cast
+  and returns a "value overflow" error now; `TryStrInt64`/`TryStrUint64` parse with bit size 64, and
+  `ToUint` returns an overflow error on 32-bit when the value does not fit in `uint`. `Safe*` returns
+  0 for a too-big string, and an edge value with a fraction like `"9223372036854775807.0"` is an
+  error because it becomes 2^63 as a float64
+  ([#377](https://github.com/gookit/goutil/pull/377)).
 - **`reflects.UnwrapAny`** panicked on a value whose kind cannot be nil (an int, struct, array or
   an invalid `reflect.Value{}`) because it called `IsNil` unconditionally. Only chan, func, map,
   pointer, slice and unsafe pointer values are checked for nil now; all other values are returned
