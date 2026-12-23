@@ -168,3 +168,27 @@ func TestIsAnyInt(t *testing.T) {
 	assert.True(t, reflects.IsUintX(reflect.Uint16))
 	assert.False(t, reflects.IsUintX(reflect.Int))
 }
+
+func TestCanBeNil(t *testing.T) {
+	var iface fmt.Stringer
+	for _, typ := range []reflect.Type{
+		reflect.TypeOf(make(chan int)),
+		reflect.TypeOf(func() {}),
+		reflect.TypeOf(&iface).Elem(),
+		reflect.TypeOf(map[string]int{}),
+		reflect.TypeOf(new(int)),
+		reflect.TypeOf([]int{}),
+		reflect.TypeOf(reflect.Value{}),
+	} {
+		assert.True(t, reflects.CanBeNil(typ), typ.String())
+	}
+
+	for _, typ := range []reflect.Type{
+		reflect.TypeOf(1),
+		reflect.TypeOf(""),
+		reflect.TypeOf([2]int{}),
+		reflect.TypeOf(struct{}{}),
+	} {
+		assert.False(t, reflects.CanBeNil(typ), typ.String())
+	}
+}
