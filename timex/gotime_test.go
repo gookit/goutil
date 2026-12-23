@@ -59,6 +59,19 @@ func TestDayStartRepeatedMidnight(t *testing.T) {
 	}
 }
 
+func TestAddDayZeroRepeatedHour(t *testing.T) {
+	loc, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Both instants read 01:30, on opposite sides of the fall rollback.
+	for _, hour := range []int{5, 6} {
+		local := time.Date(2024, time.November, 3, hour, 30, 0, 123, time.UTC).In(loc)
+		assert.Eq(t, local, timex.AddDay(local, 0))
+		assert.Eq(t, local, timex.New(local).SubDay(0).T())
+	}
+}
+
 func TestDayEndAcrossDST(t *testing.T) {
 	for _, tc := range []struct {
 		name, zone, instant, end string
