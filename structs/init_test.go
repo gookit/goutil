@@ -115,6 +115,44 @@ func TestInitDefaults_parseEnv(t *testing.T) {
 	assert.Eq(t, "child2", obj.Child2.Name)
 }
 
+func TestInitDefaults_envPrefixAfterNestStruct(t *testing.T) {
+	type Child struct {
+		Name string `default:"${NAME|child}"`
+	}
+	type Server struct {
+		Before string  `default:"${HOST|none}"`
+		Child  Child   `default:"" defaultenvprefix:"CHILD_"`
+		After  string  `default:"${HOST|none}"`
+		Ptr    *Child  `default:"" defaultenvprefix:"PTR_"`
+		Last   *string `default:"${HOST|none}"`
+	}
+	type App struct {
+		Server Server `default:"" defaultenvprefix:"APP_"`
+		Host   string `default:"${HOST|none}"`
+	}
+
+	obj := &App{}
+	testutil.MockEnvValues(map[string]string{
+		"HOST":           "root-host",
+		"APP_HOST":       "app-host",
+		"APP_CHILD_HOST": "child-host",
+		"APP_CHILD_NAME": "child-name",
+		"APP_PTR_HOST":   "ptr-host",
+		"APP_PTR_NAME":   "ptr-name",
+	}, func() {
+		assert.NoErr(t, structs.InitDefaults(obj, func(opt *structs.InitOptions) {
+			opt.ParseEnv = true
+		}))
+	})
+
+	assert.Eq(t, "app-host", obj.Server.Before)
+	assert.Eq(t, "child-name", obj.Server.Child.Name)
+	assert.Eq(t, "app-host", obj.Server.After)
+	assert.Eq(t, "ptr-name", obj.Server.Ptr.Name)
+	assert.Eq(t, "app-host", *obj.Server.Last)
+	assert.Eq(t, "root-host", obj.Host)
+}
+
 func TestInitDefaults_parseTime(t *testing.T) {
 	type User struct {
 		Name     string        `default:"inhere"`
