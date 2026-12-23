@@ -171,6 +171,8 @@ func MakeByPath(path string, val any) (mp map[string]any) {
 //	}
 func MakeByKeys(keys []string, val any) (mp map[string]any) {
 	size := len(keys)
+	// copy the keys, they are changed below and belong to the caller
+	keys = append([]string(nil), keys...)
 
 	// if last key contains slice index, make slice wrap the val.
 	// tip: a negative index is not a valid slice index, keep it as a literal key.

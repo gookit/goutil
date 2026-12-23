@@ -228,3 +228,22 @@ func TestDeleteFunc(t *testing.T) {
 
 	assert.Len(t, m4, 2)
 }
+
+func TestMakeByKeys_keepInputKeys(t *testing.T) {
+	keys := []string{"top", "sub", "list[1]"}
+	want := []string{"top", "sub", "list[1]"}
+
+	mp := maputil.MakeByKeys(keys, "val")
+	assert.Eq(t, want, keys)
+	assert.Eq(t, mp, maputil.MakeByKeys(keys, "val"))
+
+	// set to an empty map, and add a new top key
+	for _, data := range []map[string]any{{}, {"other": 1}} {
+		assert.NoErr(t, maputil.SetByKeys(&data, keys, "val"))
+		assert.Eq(t, want, keys)
+
+		// use the same keys again
+		assert.NoErr(t, maputil.SetByKeys(&data, keys, "new"))
+		assert.Eq(t, "new", maputil.DeepGet(data, "top.sub.list[1]"))
+	}
+}
