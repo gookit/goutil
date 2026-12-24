@@ -7,6 +7,7 @@ import (
 
 	"github.com/gookit/goutil/comdef"
 	"github.com/gookit/goutil/reflects"
+	"github.com/gookit/goutil/strutil"
 )
 
 // some consts for separators
@@ -294,9 +295,16 @@ func Keys(mp any) (keys []string) {
 
 	keys = make([]string, 0, rftVal.Len())
 	for _, key := range rftVal.MapKeys() {
-		keys = append(keys, key.String())
+		keys = append(keys, mapKeyString(key))
 	}
 	return
+}
+
+func mapKeyString(key reflect.Value) string {
+	if key.Kind() == reflect.String {
+		return key.String()
+	}
+	return strutil.SafeString(key.Interface())
 }
 
 // FirstKey returns the first key of the given map.
@@ -329,7 +337,7 @@ func EachAnyMap(mp any, fn func(key string, val any)) {
 	}
 
 	for _, key := range rv.MapKeys() {
-		fn(key.String(), rv.MapIndex(key).Interface())
+		fn(mapKeyString(key), rv.MapIndex(key).Interface())
 	}
 }
 
