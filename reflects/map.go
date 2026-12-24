@@ -67,6 +67,12 @@ func flatMap(rv reflect.Value, fn FlatFunc, parent string) {
 		}
 
 		fv := Indirect(rv.MapIndex(key))
+		if !fv.IsValid() {
+			// nil value, eg: decoded from JSON null. keep the key
+			// with a nil value instead of handing fn an invalid Value.
+			fn(path, reflect.Zero(anyType))
+			continue
+		}
 		switch fv.Kind() {
 		case reflect.Map:
 			flatMap(fv, fn, path)
@@ -82,6 +88,10 @@ func flatSlice(rv reflect.Value, fn FlatFunc, parent string) {
 	for i := 0; i < rv.Len(); i++ {
 		path := parent + "[" + strconv.Itoa(i) + "]"
 		fv := Indirect(rv.Index(i))
+		if !fv.IsValid() {
+			fn(path, reflect.Zero(anyType))
+			continue
+		}
 
 		switch fv.Kind() {
 		case reflect.Map:
