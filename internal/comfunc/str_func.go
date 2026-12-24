@@ -23,8 +23,12 @@ type ParseEnvLineOption struct {
 //   - It's like INI/ENV format contents.
 //   - Support comments line starts with: "#", ";", "//"
 //   - Support inline comments split with: " #" eg: "name=tom # a comments"
+//   - Support shell-style "export KEY=val" lines and a leading UTF-8 BOM
 //   - DON'T support submap parse.
 func ParseEnvLines(text string, opt ParseEnvLineOption) (mp map[string]string, err error) {
+	// strip a UTF-8 BOM, eg: .env file saved by a Windows editor.
+	// otherwise it becomes part of the first key.
+	text = strings.TrimPrefix(text, "\ufeff")
 	lines := strings.Split(text, "\n")
 	ln := len(lines)
 	if ln == 0 {
@@ -94,6 +98,14 @@ func splitLineByChar(line string, sep byte, rmInlineComments bool) (key, val str
 func splitKvBySepPos(line string, sepPos, sepLen int, rmInlineComments bool) (key, val string) {
 	// key cannot be empty
 	key = strings.TrimSpace(line[0:sepPos])
+	// strip a UTF-8 BOM before the key, eg: first line of a .env file
+	key = strings.TrimSpace(strings.TrimPrefix(key, "\ufeff"))
+	// strip the shell-style export prefix. eg: `export KEY=val`,
+	// common when copying lines from a shell profile. a key that is
+	// or merely starts with "export" (export=val, exportKEY=val) is kept.
+	if strings.HasPrefix(key, "export ") || strings.HasPrefix(key, "export\t") {
+		key = strings.TrimSpace(key[len("export"):])
+	}
 	if key == "" {
 		return "", ""
 	}
