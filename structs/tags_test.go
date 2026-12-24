@@ -175,11 +175,62 @@ func TestTagParser_Parse_err(t *testing.T) {
 func TestParseTagValueDefault(t *testing.T) {
 	mp, err := structs.ParseTagValueDefault("Age", "")
 	assert.NoErr(t, err)
-	assert.Eq(t, "Age", mp.Get("name"))
+	assert.Eq(t, maputil.SMap{"name": "Age"}, mp)
 
 	mp, err = structs.ParseTagValueDefault("Age", ",")
 	assert.NoErr(t, err)
-	assert.Eq(t, "Age", mp.Get("name"))
+	assert.Eq(t, maputil.SMap{"name": "Age"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Age", " , ")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "Age"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Age", "-")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Age", "-,")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "-"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Age", "-,omitempty")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "-", "omitempty": "true"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Field", ",omitempty")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "Field", "omitempty": "true"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Int64String", ",string")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "Int64String", "string": "true"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Field", ",omitempty,string")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "Field", "omitempty": "true", "string": "true"}, mp)
+
+	mp, err = structs.ParseTagValueDefault("Field", "myName,,omitempty,")
+	assert.NoErr(t, err)
+	assert.Eq(t, maputil.SMap{"name": "myName", "omitempty": "true"}, mp)
+
+	t.Run("StructToMap and SetValues with default field name options", func(t *testing.T) {
+		type user struct {
+			Name string `json:",omitempty"`
+			Age  int    `json:",string"`
+		}
+
+		u := user{Name: "alice", Age: 30}
+		res, err := structs.StructToMap(&u)
+		assert.NoErr(t, err)
+		assert.Eq(t, "alice", res["Name"])
+		assert.Eq(t, 30, res["Age"])
+
+		var dst user
+		err = structs.SetValues(&dst, map[string]any{"Name": "bob", "Age": 25})
+		assert.NoErr(t, err)
+		assert.Eq(t, "bob", dst.Name)
+		assert.Eq(t, 25, dst.Age)
+	})
 }
 
 func TestParseTagValueDefine(t *testing.T) {
