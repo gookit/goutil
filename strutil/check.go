@@ -492,7 +492,10 @@ func SimpleMatch(s string, keywords []string) bool {
 
 		// end with
 		if kln > 1 && keyword[kln-1] == '$' {
-			return strings.HasSuffix(s, keyword[:kln-1])
+			if !strings.HasSuffix(s, keyword[:kln-1]) {
+				return false
+			}
+			continue
 		}
 
 		// include

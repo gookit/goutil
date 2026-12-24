@@ -430,6 +430,13 @@ func TestSimpleMatch(t *testing.T) {
 	assert.True(t, strutil.SimpleMatch(str, []string{"hi", "inhere", "120$"}))
 	assert.False(t, strutil.SimpleMatch(str, []string{"hi", "^inhere"}))
 	assert.False(t, strutil.SimpleMatch(str, []string{"hi", "inhere$"}))
+
+	// a matched "end with" keyword does not end the check: the keywords after it still apply
+	assert.True(t, strutil.SimpleMatch(str, []string{"120$", "hi", "inhere"}))
+	assert.False(t, strutil.SimpleMatch(str, []string{"120$", "not-exists"}))
+	assert.False(t, strutil.SimpleMatch(str, []string{"120$", "^inhere"}))
+	assert.False(t, strutil.SimpleMatch(str, []string{"hi", "120$", "not-exists"}))
+	assert.True(t, strutil.SimpleMatch(str, []string{"120$", "^not-exists"}))
 }
 
 func TestLikeMatch(t *testing.T) {
