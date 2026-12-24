@@ -52,7 +52,7 @@ func ShellQuote(a string) string {
 			return a
 		}
 		quote = '"'
-	} else if strings.IndexByte(a, ' ') > -1 {
+	} else if strings.ContainsAny(a, " \t") {
 		quote = '"'
 	}
 
