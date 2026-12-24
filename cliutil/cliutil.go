@@ -115,6 +115,7 @@ func ShellQuote(s string) string { return comfunc.ShellQuote(s) }
 
 // OutputLines split output to lines
 func OutputLines(output string) []string {
+	output = strings.ReplaceAll(output, "\r\n", "\n")
 	output = strings.TrimSuffix(output, "\n")
 	if output == "" {
 		return nil
