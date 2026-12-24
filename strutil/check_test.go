@@ -330,6 +330,14 @@ func TestVersionCompare(t *testing.T) {
 	assert.True(t, strutil.VersionCompare("1.11.3", "1.2.34", ">"))
 	assert.True(t, strutil.VersionCompare("v1.7.1-16-gc43a587", "v1.7.1", ">"))
 
+	// commits after a tag, and pre-releases, with a different number of version parts
+	assert.True(t, strutil.VersionCompare("v1.7-16-gc43a587", "v1.7.5", "<"))
+	assert.True(t, strutil.VersionCompare("v1.7-16-gc43a587", "v1.7.0", ">"))
+	assert.True(t, strutil.VersionCompare("v1.7-16-gc43a587", "v1.7.0-2-g1234567", ">"))
+	assert.True(t, strutil.VersionCompare("1.0-rc1", "1.0.0-beta1", ">"))
+	assert.True(t, strutil.VersionCompare("1.0-rc1", "1.0.0-rc1", "="))
+	assert.True(t, strutil.VersionCompare("1.0-rc1", "1.0.0", "<"))
+
 	// build metadata is ignored
 	assert.True(t, strutil.VersionCompare("1.2.3+build.5", "1.2.3", "="))
 	assert.True(t, strutil.VersionCompare("v1.2.3+meta", "v1.2.2", ">"))

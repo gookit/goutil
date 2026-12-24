@@ -335,10 +335,14 @@ func Compare(s1, s2, op string) bool {
 
 // VersionCompare for two version strings. eg: 1.2.0 > 1.1.0
 func VersionCompare(v1, v2, op string) bool {
-	parts1 := parseVersion(v1)
-	parts2 := parseVersion(v2)
+	parts1, suffix1 := parseVersion(v1)
+	parts2, suffix2 := parseVersion(v2)
 
+	// The suffix only decides between equal version numbers, so 1.7-16-gc43a587 < 1.7.5
 	result := compareVersions(parts1, parts2)
+	if result == 0 {
+		result = compareVersions(suffix1, suffix2)
+	}
 	switch op {
 	case ">", "gt":
 		return result > 0
@@ -358,9 +362,12 @@ func VersionCompare(v1, v2, op string) bool {
 }
 
 // parseVersion 将版本号字符串解析为整数数组
-func parseVersion(version string) []int {
+//
+// The suffix is what follows the version number. It orders a pre-release before the
+// version without a suffix, and commits made after the tag behind it.
+func parseVersion(version string) (parts, suffix []int) {
 	if version == "" {
-		return nil
+		return nil, nil
 	}
 	if version[0] == 'v' || version[0] == 'V' {
 		version = version[1:]
@@ -374,7 +381,6 @@ func parseVersion(version string) []int {
 	// 处理 Git 描述格式: v1.7.1-16-gc43a587
 	// 格式: <tag>-<commits>-g<hash>，其中 commits 表示距离 tag 的提交数
 	var extraCommits int
-	var preRelease []int
 	if idx := strings.Index(version, "-"); idx > 0 {
 		remaining := version[idx+1:]
 		version = version[:idx]
@@ -383,33 +389,28 @@ func parseVersion(version string) []int {
 			if commits, err := strconv.Atoi(remaining[:dashIdx]); err == nil {
 				extraCommits = commits
 			} else {
-				preRelease = parsePreRelease(remaining)
+				suffix = parsePreRelease(remaining)
 			}
 		} else if commits, err := strconv.Atoi(remaining); err == nil {
 			extraCommits = commits
 		} else {
-			preRelease = parsePreRelease(remaining)
+			suffix = parsePreRelease(remaining)
 		}
 	}
 
-	parts := strings.Split(version, ".")
-	result := make([]int, len(parts))
-
-	for i, part := range parts {
+	for _, part := range strings.Split(version, ".") {
 		num, _ := strconv.Atoi(part)
-		result[i] = num
+		parts = append(parts, num)
 	}
 
-	// 如果有额外的提交数，追加到版本号末尾
-	// 这样 v1.7.1-16-gc43a587 会变成 [1, 7, 1, 16]
-	// 而 v1.7.1 是 [1, 7, 1]，比较时前者更大
+	// 如果有额外的提交数，作为后缀返回
+	// 这样 v1.7.1-16-gc43a587 的后缀是 [16]
+	// 而 v1.7.1 没有后缀，比较时前者更大
 	if extraCommits > 0 {
-		result = append(result, extraCommits)
-	} else if len(preRelease) > 0 {
-		result = append(result, preRelease...)
+		suffix = []int{extraCommits}
 	}
 
-	return result
+	return parts, suffix
 }
 
 func parsePreRelease(label string) []int {
