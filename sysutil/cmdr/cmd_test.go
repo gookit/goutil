@@ -8,6 +8,14 @@ import (
 	"github.com/gookit/goutil/x/assert"
 )
 
+func TestFirstLine(t *testing.T) {
+	output := "hi \r\nthere\n\r\nlast\r\n"
+	assert.Eq(t, "hi ", cmdr.FirstLine(output))
+	assert.Eq(t, []string{"hi ", "there", "", "last"}, cmdr.OutputLines(output))
+	assert.Eq(t, "hi\r", cmdr.FirstLine("hi\r"))
+	assert.Eq(t, []string{"hi\r"}, cmdr.OutputLines("hi\r"))
+}
+
 func TestNewCmd(t *testing.T) {
 	c := cmdr.NewCmd("ls").
 		WithArg("-l").
