@@ -111,6 +111,7 @@ func TestHowLongAgo(t *testing.T) {
 		{10 * 365 * 86400, "10 years ago"},
 		{35 * 365 * 86400, "35 years ago"},
 		{100 * 365 * 86400, "100 years ago"},
+		{1<<63 - 1, "292471208678 years ago"},
 	}
 	for _, tt := range tests {
 		assert.Eq(t, tt.want, timex.HowLongAgo(tt.sec))
