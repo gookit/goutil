@@ -64,6 +64,7 @@ func TestHowLongAgo(t *testing.T) {
 		{3467, "57 mins"},
 		{346778, "4 days"},
 		{2592000*7 + 2, "7 months"},
+		{2592000 * 1000, "1000 months"},
 	}
 
 	for _, tt := range tests {

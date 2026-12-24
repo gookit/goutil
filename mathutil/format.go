@@ -47,7 +47,7 @@ func FormatBytes(bytes int) string {
 	return fmt.Sprintf("%.2f %cB", val, "KMGTPE"[exp])
 }
 
-var timeFormats = [][]int{
+var timeFormats = [][]int64{
 	{0},
 	{1},
 	{2, 1},
@@ -67,17 +67,16 @@ var timeMessages = []string{
 
 // HowLongAgo format a seconds, get how lang ago. eg: 1 day, 1 week
 func HowLongAgo(sec int64) string {
-	intVal := int(sec)
 	length := len(timeFormats)
 
 	for i, item := range timeFormats {
-		if intVal >= item[0] {
+		if sec >= item[0] {
 			ni := i + 1
 			match := false
 
 			if ni < length { // next exists
 				next := timeFormats[ni]
-				if intVal < next[0] { // current <= intVal < next
+				if sec < next[0] { // current <= sec < next
 					match = true
 				}
 			} else if ni == length { // current is last
@@ -88,7 +87,7 @@ func HowLongAgo(sec int64) string {
 				if len(item) == 1 {
 					return timeMessages[i]
 				}
-				return fmt.Sprintf("%d %s", intVal/item[1], timeMessages[i])
+				return fmt.Sprintf("%d %s", sec/item[1], timeMessages[i])
 			}
 		}
 	}
