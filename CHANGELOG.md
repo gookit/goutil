@@ -14,6 +14,56 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`cliutil/cmdline.LineParser`** split the line on spaces only, so a tab-separated command
+  (`git\tstatus\t--short`) came back as one argument with the tabs embedded, and `sysutil.BinAndArgs`
+  treated the whole line as the binary name. Tabs separate arguments now, each node keeps the
+  separator that came before it so quoted values retain their inner spaces and tabs, and
+  `ShellQuote` quotes an argument containing a tab like one containing a space
+  ([#412](https://github.com/gookit/goutil/pull/412)).
+- **`cliutil.FormatTable`** measured column widths and padding by byte length, so a wide-rune cell
+  (`北京`, 6 bytes / 4 columns) made the column wider than it renders and the ASCII rows no longer
+  lined up. Column widths and left/center/right padding use the display width (`strutil.Utf8Width`)
+  now ([#411](https://github.com/gookit/goutil/pull/411)).
+- **`secutil.AesCrypt`** panicked on malformed CBC input instead of returning an error: ciphertext
+  whose length is not a whole number of AES blocks reached `CryptBlocks`, and an IV whose length is
+  not the block size panicked in the CBC constructors on both `Encrypt` and `Decrypt`. Both are
+  rejected with an error now; empty ciphertext still returns `ErrUnPadding`
+  ([#410](https://github.com/gookit/goutil/pull/410)).
+- **`reflects.ValToString`/`ToString`** widened a float32 with `rv.Float()` before formatting, so
+  `float32(0.1)` formatted as `0.10000000149011612`. The shortest decimal form is chosen at the
+  value's own bit size now ([#409](https://github.com/gookit/goutil/pull/409)).
+- **`reflects.EachMap`/`TryAnyMap`/`FlatMap`** looked each element up again with `MapIndex(key)`:
+  a key that equals nothing, such as NaN, panicked in `TryAnyMap` and produced a nil value in
+  `FlatMap`. Keys and values are read together with `MapRange` now
+  ([#408](https://github.com/gookit/goutil/pull/408)).
+- **`maputil.Keys`/`EachAnyMap`** returned the `<int Value>` form for every key of an integer map
+  (`map[int]string`) and `<interface {} Value>` for distinct keys of a mixed map. Non-string keys
+  are formatted as values now (`42`, `-3`), string keys stay unchanged
+  ([#407](https://github.com/gookit/goutil/pull/407)).
+- **`jsonutil.StripComments`** dropped the rest of a CR-delimited JSON document after the first
+  line comment, because the Go scanner ends a `//` comment only at LF. Literal carriage returns
+  are normalized before scanning, so CR, CRLF and LF behave the same and an escaped `\r` in a
+  string stays intact ([#406](https://github.com/gookit/goutil/pull/406)).
+- **`mathutil.StrictInt`/`StrictUint`** accepted out-of-range values: `StrictUint(-1)` gave the
+  maximum `uint64` with success, and `StrictInt(uint64(1<<63))` gave a negative value. Negative
+  to unsigned and `uint64` to `int64` values above `MaxInt64` fail now
+  ([#405](https://github.com/gookit/goutil/pull/405)).
+- **`mathutil.HowLongAgo`** narrowed the input to `int` and kept the unit table in `int`, so on
+  32-bit builds a long span (`HowLongAgo(2592000 * 1000)`) returned `unknown` instead of
+  `1000 months` (also via `Time.HowLongAgo`). The table and arithmetic stay in `int64` now
+  ([#404](https://github.com/gookit/goutil/pull/404)).
+- **`fsutil.FindAllInParentDirs`** appended its internal `OnlyOne` override to the caller's
+  option slice, which could overwrite the next element when the caller passed `opts[:1]`; a later
+  `FindOneInParentDirs` with the full slice then lost `NeedDir`. The append no longer shares the
+  caller's backing array ([#403](https://github.com/gookit/goutil/pull/403)).
+- **`timex.HowLongAgo2`** rounded a time message by adding half a unit to the seconds converted
+  to `int`, so on 32-bit builds the 100-year example wrapped and on 64-bit the largest `int64`
+  overflowed to a negative count. The rounding uses the remainder after division in `int64` now
+  ([#402](https://github.com/gookit/goutil/pull/402)).
+- **`timex.ParseRange`** accepted a comparison with no operand (`>=`, `<`, `<= `):
+  `ParseRange(">=", nil)` returned two zero times and a nil error. The missing operand is rejected
+  now; open ranges such as `~5s` and `>= 5s` still work
+  ([#401](https://github.com/gookit/goutil/pull/401)).
 - **`reflects.FlatMap`** (and `maputil.Flatten`/`FlatWithFunc`) panicked on a nil value — a
   JSON-decoded `"deleted_at": null`, a typed nil pointer or `[]any{"go", nil}` — because
   `Indirect` returned an invalid `reflect.Value` to the collect func and `val.Interface()` blew up.
