@@ -192,7 +192,8 @@ func (f *Finder) prepare() *findRun {
 func (f *Finder) find() <-chan Elem {
 	// has caches, return it
 	if caches := f.Caches(); len(caches) > 0 {
-		ch := make(chan Elem, 8)
+		// the buffer must hold all caches: nobody receives from ch before it is returned
+		ch := make(chan Elem, len(caches))
 		for _, el := range caches {
 			ch <- el
 		}
