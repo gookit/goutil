@@ -14,6 +14,61 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`reflects.FlatMap`** (and `maputil.Flatten`/`FlatWithFunc`) panicked on a nil value — a
+  JSON-decoded `"deleted_at": null`, a typed nil pointer or `[]any{"go", nil}` — because
+  `Indirect` returned an invalid `reflect.Value` to the collect func and `val.Interface()` blew up.
+  A nil value is passed as a zero `any` value under the same key/path now
+  ([#400](https://github.com/gookit/goutil/pull/400)).
+- **`comfunc.ParseEnvLines`/`envutil`** kept a shell-style `export KEY=val` line under the key
+  `export KEY`, and a leading UTF-8 BOM (a `.env` saved by a Windows editor) became part of the
+  first key and hid a leading comment line. The BOM and the `export `/`export\t` prefix are
+  stripped now; a key named `export` or starting with `export` (`exportKEY=val`) stays as-is
+  ([#399](https://github.com/gookit/goutil/pull/399)).
+- **`jsonutil.StripComments`** scanned the input with `text/scanner`, which printed
+  `invalid char escape` to stderr for the valid JSON escape `"\/"` when the input had a comment
+  (PHP's `json_encode` writes URLs this way); the returned string was already right. The
+  scanner's error output is silenced now
+  ([#398](https://github.com/gookit/goutil/pull/398)).
+- **`timex.AddDay`/`SubDay(0)`** rebuilt the local time with `AddDate`, so adding zero days to the
+  second 01:30 of a repeated hour (New York 2024-11-03) returned the first 01:30 an hour earlier.
+  Adding zero days returns the original instant; nonzero shifts keep the calendar rules
+  ([#397](https://github.com/gookit/goutil/pull/397)).
+- **`timex.HowLongAgo`/`FromNow`** counted a year as 360 days: 35 years ago read "36 years ago"
+  and 100 years ago "101 years ago". A year is 365 days now, and the "1 year ago" limit moves
+  from 547 to 547.5 days
+  ([#396](https://github.com/gookit/goutil/pull/396)).
+- **`mathutil.Compare`** converted integers with `ToInt64`, so a `uint64` above `math.MaxInt64`
+  gave `false` for every operator (`Compare(MaxUint64, 1, ">")` and `"!="` both false).
+  Integer operands that do not fit in `int64` are compared exactly with the `big.Float` helper
+  now ([#395](https://github.com/gookit/goutil/pull/395)).
+- **`strutil.VersionCompare`** compared the commit count or pre-release suffix in the same list
+  as the version parts: `v1.7-16-gc43a587` was `>` `v1.7.5` (16 vs 5) and `1.0-rc1` was `<`
+  `1.0.0-beta1`. Version numbers are compared first; the suffix only decides when they are equal
+  ([#394](https://github.com/gookit/goutil/pull/394)).
+- **`byteutil.HexEncoder.Decode`** decoded in place (`hex.Decode(src, src)`), overwriting the
+  caller's buffer: decoding `"616263"` left `abc263`, a second decode returned garbage, and bytes
+  decoded before an error were written back. It decodes into a fresh buffer like
+  `B64Encoder.Decode` now ([#393](https://github.com/gookit/goutil/pull/393)).
+- **`fsutil.CopyFile`** accepted a directory source: opening it succeeded and the destination was
+  opened and truncated before `io.Copy` reported the read error, so an existing destination was
+  emptied and a missing one was created. A directory source is rejected before the destination
+  is opened ([#392](https://github.com/gookit/goutil/pull/392)).
+- **`timex.DayStart`** (and `Time.DayStart`, `ParseRange("today")`) returned the second midnight
+  when a day had two (Amman 2021-10-29): for the first 00:30 the day start was 30 minutes after
+  the input. It uses the offset before the rollback to return the first midnight
+  ([#391](https://github.com/gookit/goutil/pull/391)).
+- **`strutil.Utf8Truncate`** appended the whole tail even when the tail alone was wider than the
+  limit: `Utf8Truncate("abcdef", 2, "...")` returned three dots. The tail is cut to the
+  requested width with the same rune/cluster boundaries now
+  ([#390](https://github.com/gookit/goutil/pull/390)).
+- **`finder` with `CacheResult()`** hung on the second find when the first found more than 8
+  elements: the cache channel had a fixed buffer of 8 and blocked before it was returned. The
+  buffer holds all cached results now
+  ([#389](https://github.com/gookit/goutil/pull/389)).
+- **`byteutil.FirstLine`/`strutil.FirstLine`/`cmdr.FirstLine`/`cmdr.OutputLines`** kept the
+  `\r` of CRLF command output (`"hi\r\nthere\r\n"` gave `"hi\r"`). The paired carriage return
+  is dropped, `OutputLines` splits mixed CRLF/LF records, and standalone carriage returns are
+  preserved ([#388](https://github.com/gookit/goutil/pull/388)).
 - **`netutil.IPv6`/`InternalIPv6`** returned the first non-loopback address whatever its family, and
   via `IPNet.String()` it was a CIDR string: on a dual-stack host `IPv6()` gave `192.168.1.20/24`
   and `InternalIP()` gave CIDR notation instead of a bare IP. `getFirstIP` now filters by the
