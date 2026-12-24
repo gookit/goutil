@@ -83,3 +83,24 @@ func TestShowTable(t *testing.T) {
 	fmt.Println("Use MinimalStyle:")
 	cliutil.ShowTable(cols, rows, cliutil.MinimalStyle)
 }
+
+func TestFormatTableWideRunes(t *testing.T) {
+	style := &cliutil.TableStyle{
+		BorderLeft:    "|",
+		BorderRight:   "|",
+		ColumnSep:     "|",
+		ColumnPadding: 1,
+	}
+	got := cliutil.FormatTable([]string{"Name", "City"}, [][]any{
+		{"Alice", "北京"},
+		{"Bob", "NY"},
+	}, style)
+	// 北京 is 4 columns wide (6 bytes), so NY needs 2 trailing spaces
+	// beyond the 1-space padding to line up with it.
+	want := "| Name  | City |\n| Alice | 北京 |\n| Bob   | NY   |\n"
+	assert.Eq(t, want, got)
+
+	style.DefaultAlign = 2 // right
+	got = cliutil.FormatTable([]string{"城市"}, [][]any{{"NY"}}, style)
+	assert.Eq(t, "| 城市 |\n|   NY |\n", got)
+}
