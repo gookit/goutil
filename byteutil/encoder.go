@@ -48,8 +48,11 @@ var (
 		hex.Encode(dst, src)
 		return dst
 	}, func(src []byte) ([]byte, error) {
-		n, err := hex.Decode(src, src)
-		return src[:n], err
+		// decode into a fresh buffer: hex.Decode(src, src) would
+		// overwrite the caller's input in place
+		dst := make([]byte, hex.DecodedLen(len(src)))
+		n, err := hex.Decode(dst, src)
+		return dst[:n], err
 	})
 
 	// B64Encoder instance
