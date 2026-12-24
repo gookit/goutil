@@ -3,6 +3,8 @@ package secutil
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"errors"
+	"fmt"
 
 	"github.com/gookit/goutil/byteutil"
 )
@@ -102,8 +104,7 @@ func (p *AesCrypt) Encrypt(src []byte) ([]byte, error) {
 		return nil, err
 	}
 
-	// TODO 优化: 在 Init() 创建好 block 和 blockMode
-	block, err := aes.NewCipher(p.key)
+	block, err := p.newBlock()
 	if err != nil {
 		return nil, err
 	}
@@ -118,6 +119,20 @@ func (p *AesCrypt) Encrypt(src []byte) ([]byte, error) {
 		return encrypted, nil
 	}
 	return p.Encoder.Encode(encrypted), nil
+}
+
+// newBlock creates the AES block and validates the IV length, so a
+// misconfigured IV returns an error instead of panicking in the CBC
+// encrypter/decrypter constructors.
+func (p *AesCrypt) newBlock() (cipher.Block, error) {
+	block, err := aes.NewCipher(p.key)
+	if err != nil {
+		return nil, err
+	}
+	if len(p.iv) != block.BlockSize() {
+		return nil, fmt.Errorf("secutil: IV length must be %d bytes, got %d", block.BlockSize(), len(p.iv))
+	}
+	return block, nil
 }
 
 // EncryptString to encoded string. return error on fail.
@@ -140,10 +155,18 @@ func (p *AesCrypt) Decrypt(enc []byte) ([]byte, error) {
 		}
 	}
 
-	// TODO 优化: 在 Init() 创建好 block 和 blockMode
-	block, err := aes.NewCipher(p.key)
+	block, err := p.newBlock()
 	if err != nil {
 		return nil, err
+	}
+
+	// CBC ciphertext must be a whole number of blocks. Reject truncated
+	// or corrupt input instead of panicking in CryptBlocks.
+	if len(enc) == 0 {
+		return nil, ErrUnPadding
+	}
+	if len(enc)%block.BlockSize() != 0 {
+		return nil, errors.New("secutil: ciphertext length is not a multiple of the block size")
 	}
 
 	blockMode := cipher.NewCBCDecrypter(block, p.iv)
