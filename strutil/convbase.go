@@ -90,16 +90,28 @@ func BaseConvByTpl(src string, fromBase, toBase string) string {
 		if src == "" {
 			basefn.Panicf("input is not a valid number: %s", src)
 		}
-		fLen := uint64(len(fromBase))
+		digits := []rune(fromBase)
+		fLen := uint64(len(digits))
+		index := func(c rune) int {
+			if len(digits) == len(fromBase) {
+				return strings.IndexRune(fromBase, c)
+			}
+			for i, digit := range digits {
+				if digit == c {
+					return i
+				}
+			}
+			return -1
+		}
 		for _, c := range src {
-			digit := strings.IndexRune(fromBase, c)
+			digit := index(c)
 			if digit < 0 {
 				// Letter digits are case-insensitive when the alphabet
 				// has no distinct uppercase digit, as in strconv.
-				digit = strings.IndexRune(fromBase, unicode.ToLower(c))
+				digit = index(unicode.ToLower(c))
 			}
 			if digit < 0 {
-				digit = strings.IndexRune(fromBase, unicode.ToUpper(c))
+				digit = index(unicode.ToUpper(c))
 			}
 			if digit < 0 {
 				basefn.Panicf("input is not a valid base-%d number: %s", fLen, src)
@@ -117,14 +129,18 @@ func BaseConvByTpl(src string, fromBase, toBase string) string {
 
 // BaseConvIntByTpl convert base int to new base string.
 func BaseConvIntByTpl(dec uint64, toBase string) string {
-	if dec == 0 && toBase != "" {
-		return toBase[:1]
+	digits := []rune(toBase)
+	if dec == 0 && len(digits) > 0 {
+		return string(digits[0])
 	}
 	// convert to new base
 	var res string
-	toLen := uint64(len(toBase))
+	toLen := uint64(len(digits))
+	if dec > 0 && toLen < 2 {
+		basefn.Panicf("output alphabet needs at least two digits")
+	}
 	for dec > 0 {
-		res = string(toBase[dec%toLen]) + res
+		res = string(digits[dec%toLen]) + res
 		dec /= toLen
 	}
 	return res
