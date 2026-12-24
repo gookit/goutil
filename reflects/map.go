@@ -25,8 +25,9 @@ func EachMap(mp reflect.Value, fn func(key, val reflect.Value)) (err error) {
 		return errors.New("EachMap: only allow map value data")
 	}
 
-	for _, key := range mp.MapKeys() {
-		fn(key, mp.MapIndex(key))
+	// A key containing NaN cannot be looked up again, even in the same map.
+	for iter := mp.MapRange(); iter.Next(); {
+		fn(iter.Key(), iter.Value())
 	}
 	return
 }
@@ -60,13 +61,13 @@ func FlatMap(rv reflect.Value, fn FlatFunc) {
 }
 
 func flatMap(rv reflect.Value, fn FlatFunc, parent string) {
-	for _, key := range rv.MapKeys() {
-		path := String(key)
+	for iter := rv.MapRange(); iter.Next(); {
+		path := String(iter.Key())
 		if parent != "" {
 			path = parent + "." + path
 		}
 
-		fv := Indirect(rv.MapIndex(key))
+		fv := Indirect(iter.Value())
 		if !fv.IsValid() {
 			// nil value, eg: decoded from JSON null. keep the key
 			// with a nil value instead of handing fn an invalid Value.

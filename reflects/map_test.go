@@ -1,6 +1,7 @@
 package reflects_test
 
 import (
+	"math"
 	"reflect"
 	"testing"
 
@@ -8,6 +9,17 @@ import (
 	"github.com/gookit/goutil/reflects"
 	"github.com/gookit/goutil/x/assert"
 )
+
+func TestMapIterationNaNKey(t *testing.T) {
+	rv := reflect.ValueOf(map[float64]string{math.NaN(): "missing"})
+	mp, err := reflects.TryAnyMap(rv)
+	assert.Nil(t, err)
+	assert.Eq(t, "missing", mp["NaN"])
+
+	var value any
+	reflects.FlatMap(rv, func(_ string, v reflect.Value) { value = v.Interface() })
+	assert.Eq(t, "missing", value)
+}
 
 func TestFlatMap(t *testing.T) {
 	assert.Panics(t, func() {
