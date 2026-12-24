@@ -104,7 +104,6 @@ func HowLongAgo(diffSec int64) string {
 // HowLongAgo2 format diff time seconds with custom TimeMessage list
 func HowLongAgo2(diffSec int64, tms []TimeMessage) string {
 	length := len(tms)
-	diffInt := int(diffSec)
 
 	var msg string
 	var secs []int
@@ -112,7 +111,7 @@ func HowLongAgo2(diffSec int64, tms []TimeMessage) string {
 		msg, secs = item.Message, item.Seconds
 
 		// match success: is last elem or diffSec <= secs[0]
-		if i+1 == length || diffInt <= secs[0] {
+		if i+1 == length || diffSec <= int64(secs[0]) {
 			break
 		}
 	}
@@ -121,7 +120,13 @@ func HowLongAgo2(diffSec int64, tms []TimeMessage) string {
 		return msg
 	}
 	// round to the nearest unit, so the first value after "1 hour ago" is "2 hours ago"
-	return fmt.Sprintf(msg, int64((diffInt+secs[1]/2)/secs[1]))
+	// Divide before rounding so adding half a unit cannot overflow.
+	unit := int64(secs[1])
+	count := diffSec / unit
+	if diffSec%unit >= unit-unit/2 {
+		count++
+	}
+	return fmt.Sprintf(msg, count)
 }
 
 //
