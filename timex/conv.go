@@ -13,14 +13,21 @@ import (
 func Elapsed(start, end time.Time) string {
 	dur := end.Sub(start)
 
+	// pick the unit by the size of the duration, so that a negative one
+	// (end before start) gets the same unit as its positive counterpart.
+	size := dur
+	if size < 0 {
+		size = -size
+	}
+
 	switch {
-	case dur > time.Hour:
+	case size >= time.Hour:
 		return fmt.Sprintf("%.2fhrs", dur.Hours())
-	case dur > time.Minute:
+	case size >= time.Minute:
 		return fmt.Sprintf("%.2fmins", dur.Minutes())
-	case dur > time.Second:
+	case size >= time.Second:
 		return fmt.Sprintf("%.3fs", dur.Seconds())
-	case dur > time.Millisecond:
+	case size >= time.Millisecond:
 		return fmt.Sprintf("%.2fms", float64(dur.Nanoseconds())/1e6)
 	default:
 		return fmt.Sprintf("%.2fµs", float64(dur.Nanoseconds())/1e3)

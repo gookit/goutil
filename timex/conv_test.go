@@ -355,3 +355,30 @@ func TestParseRange(t *testing.T) {
 		assert.Gt(t, end.Unix(), start.Unix())
 	})
 }
+
+func TestElapsed_unitBoundaries(t *testing.T) {
+	start := time.Date(2024, 3, 6, 13, 4, 5, 0, time.UTC)
+	cases := []struct {
+		elapsed time.Duration
+		want    string
+	}{
+		// exactly one unit is shown in that unit, not as 60 or 1000 of the smaller one
+		{time.Hour, "1.00hrs"},
+		{time.Minute, "1.00mins"},
+		{time.Second, "1.000s"},
+		{time.Millisecond, "1.00ms"},
+		// just below a unit stays in the smaller one
+		{time.Hour - time.Second, "59.98mins"},
+		{time.Second - time.Millisecond, "999.00ms"},
+		{999 * time.Microsecond, "999.00µs"},
+		{0, "0.00µs"},
+		// end before start: same unit, with a minus sign
+		{-2 * time.Hour, "-2.00hrs"},
+		{-90 * time.Second, "-1.50mins"},
+		{-1500 * time.Millisecond, "-1.500s"},
+		{-5 * time.Millisecond, "-5.00ms"},
+	}
+	for _, c := range cases {
+		assert.Eq(t, c.want, timex.Elapsed(start, start.Add(c.elapsed)), "elapsed: %s", c.elapsed)
+	}
+}
