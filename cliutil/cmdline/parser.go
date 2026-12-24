@@ -19,8 +19,8 @@ type LineParser struct {
 	Line string
 	// ParseEnv parse ENV var on the line.
 	ParseEnv bool
-	// the exploded nodes by space.
-	nodes []string
+	// the exploded nodes by space or tab.
+	nodes []lineNode
 	// the parsed args
 	args []string
 
@@ -89,18 +89,18 @@ func (p *LineParser) Parse() []string {
 		p.Line = varexpr.SafeParse(p.Line)
 	}
 
-	p.nodes = strings.Split(p.Line, " ")
+	p.nodes = splitLineNodes(p.Line)
 	for i := 0; i < len(p.nodes); i++ {
 		node := p.nodes[i]
-		if node == "" {
-			// keep repeated spaces inside quotes. eg: `"a  b"`
+		if node.text == "" {
+			// keep repeated separators inside quotes. eg: `"a  b"`
 			if p.quoteChar != 0 {
-				p.tempNode.WriteByte(' ')
+				p.tempNode.WriteByte(node.sep)
 			}
 			continue
 		}
 
-		p.parseNode(node)
+		p.parseNode(node.text, node.sep)
 	}
 
 	p.nodes = p.nodes[:0]
@@ -111,13 +111,38 @@ func (p *LineParser) Parse() []string {
 	return p.args
 }
 
-func (p *LineParser) parseNode(node string) {
+// lineNode is one exploded node. sep is the separator (space or tab)
+// that came before it, kept so quoted values retain it as written.
+type lineNode struct {
+	text string
+	sep  byte
+}
+
+// splitLineNodes explodes a line on spaces and tabs, like
+// strings.Split(line, " ") but tabs separate args too, eg: a command
+// copied from a Makefile or config file. Empty nodes from repeated
+// separators are kept, with the separator that produced them.
+func splitLineNodes(line string) []lineNode {
+	nodes := make([]lineNode, 0, strings.Count(line, " ")+1)
+	sep := byte(' ')
+	start := 0
+	for i := 0; i < len(line); i++ {
+		if line[i] == ' ' || line[i] == '\t' {
+			nodes = append(nodes, lineNode{text: line[start:i], sep: sep})
+			sep = line[i]
+			start = i + 1
+		}
+	}
+	return append(nodes, lineNode{text: line[start:], sep: sep})
+}
+
+func (p *LineParser) parseNode(node string, sep byte) {
 	maxIdx := len(node) - 1
 	start, end := node[0], node[maxIdx]
 
 	// in quotes
 	if p.quoteChar != 0 {
-		p.tempNode.WriteByte(' ')
+		p.tempNode.WriteByte(sep)
 
 		// end quotes
 		if end == p.quoteChar {

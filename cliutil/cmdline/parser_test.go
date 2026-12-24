@@ -190,3 +190,28 @@ func TestLineParser_BinAndArgs_quotedBin(t *testing.T) {
 	assert.Eq(t, "/usr/bin/git", b)
 	assert.Empty(t, a)
 }
+
+func TestParseLine_tabSeparator(t *testing.T) {
+	// tabs separate args like spaces, eg: a command copied from a
+	// Makefile or config file
+	args := cmdline.ParseLine("git\tstatus\t--short")
+	assert.Len(t, args, 3)
+	assert.Eq(t, "git", args[0])
+	assert.Eq(t, "status", args[1])
+	assert.Eq(t, "--short", args[2])
+
+	// mixed and repeated separators
+	args = cmdline.ParseLine("./app \t sub\t\t--msg hi")
+	assert.Len(t, args, 4)
+	assert.Eq(t, "hi", args[3])
+
+	// a tab inside quotes is part of the value, not a separator
+	args = cmdline.ParseLine("./app --msg \"a\tb\" end")
+	assert.Len(t, args, 4)
+	assert.Eq(t, "a\tb", args[2])
+	assert.Eq(t, "end", args[3])
+
+	args = cmdline.ParseLine("./app --msg \"a \tb\"")
+	assert.Len(t, args, 3)
+	assert.Eq(t, "a \tb", args[2])
+}

@@ -154,6 +154,7 @@ func TestShellQuote(t *testing.T) {
 	assert.Eq(t, `""`, cliutil.ShellQuote(""))
 	assert.Eq(t, `" "`, cliutil.ShellQuote(" "))
 	assert.Eq(t, `"ab s"`, cliutil.ShellQuote("ab s"))
+	assert.Eq(t, "\"ab\ts\"", cliutil.ShellQuote("ab\ts"))
 	assert.Eq(t, `"ab's"`, cliutil.ShellQuote("ab's"))
 	assert.Eq(t, `'ab"s'`, cliutil.ShellQuote(`ab"s`))
 	assert.Eq(t, "abs", cliutil.ShellQuote("abs"))
