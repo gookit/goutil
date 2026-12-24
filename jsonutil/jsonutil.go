@@ -165,7 +165,9 @@ func StripComments(src string) string {
 	// strip inline comments
 	var s scanner.Scanner
 
-	s.Init(strings.NewReader(src))
+	// The Go scanner only ends line comments at LF. A literal CR cannot
+	// occur inside a valid JSON string, so escaped carriage returns stay intact.
+	s.Init(strings.NewReader(strings.ReplaceAll(src, "\r", "\n")))
 	s.Filename = "comments"
 	// Go rejects some JSON escapes, eg "\/". The token text is still returned,
 	// so keep the scanner from printing an error to stderr.

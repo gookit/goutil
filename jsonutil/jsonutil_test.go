@@ -186,6 +186,13 @@ func TestIsJsonFast(t *testing.T) {
 	})
 }
 
+func TestStripCommentsCarriageReturn(t *testing.T) {
+	for _, newline := range []string{"\r", "\r\n", "\n"} {
+		src := "{// settings" + newline + "\"name\":\"a\\rb\"}"
+		assert.Eq(t, "{\"name\":\"a\\rb\"}", jsonutil.StripComments(src))
+	}
+}
+
 func TestStripComments(t *testing.T) {
 	is := assert.New(t)
 
