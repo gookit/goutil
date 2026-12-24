@@ -39,6 +39,26 @@ func TestNowAddSec(t *testing.T) {
 	assert.True(t, nt.After(nw))
 }
 
+func TestDayStartRepeatedMidnight(t *testing.T) {
+	loc, err := time.LoadLocation("Asia/Amman")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// On October 29, 2021, the clock went from 01:00 back to 00:00.
+	first := time.Date(2021, time.October, 28, 21, 0, 0, 0, time.UTC).In(loc)
+	for _, minutes := range []int{30, 90} {
+		local := first.Add(time.Duration(minutes) * time.Minute)
+		want := "2021-10-29T00:00:00+03:00"
+		assert.Eq(t, want, timex.DayStart(local).Format(time.RFC3339))
+		assert.Eq(t, want, timex.New(local).DayStart().Format(time.RFC3339))
+
+		start, _, err := timex.ParseRange("today", &timex.ParseRangeOpt{BaseTime: local})
+		assert.NoErr(t, err)
+		assert.Eq(t, want, start.Format(time.RFC3339))
+	}
+}
+
 func TestDayEndAcrossDST(t *testing.T) {
 	for _, tc := range []struct {
 		name, zone, instant, end string
