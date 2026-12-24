@@ -1,6 +1,7 @@
 package mathutil
 
 import (
+	"math"
 	"reflect"
 	"strconv"
 	"strings"
@@ -85,17 +86,17 @@ func StrictInt(val any) (int64, bool) {
 		return int64(tVal), true
 	case int64:
 		return tVal, true
-	case uint:
-		return int64(tVal), true
+	case uint, uint64, uintptr:
+		n := reflect.ValueOf(tVal).Uint()
+		if n > math.MaxInt64 {
+			return 0, false
+		}
+		return int64(n), true
 	case uint8:
 		return int64(tVal), true
 	case uint16:
 		return int64(tVal), true
 	case uint32:
-		return int64(tVal), true
-	case uint64:
-		return int64(tVal), true
-	case uintptr:
 		return int64(tVal), true
 	default:
 		return 0, false
@@ -105,16 +106,12 @@ func StrictInt(val any) (int64, bool) {
 // StrictUint strict check value is integer(intX,uintX) and convert to uint64.
 func StrictUint(val any) (uint64, bool) {
 	switch tVal := val.(type) {
-	case int:
-		return uint64(tVal), true
-	case int8:
-		return uint64(tVal), true
-	case int16:
-		return uint64(tVal), true
-	case int32:
-		return uint64(tVal), true
-	case int64:
-		return uint64(tVal), true
+	case int, int8, int16, int32, int64:
+		n := reflect.ValueOf(tVal).Int()
+		if n < 0 {
+			return 0, false
+		}
+		return uint64(n), true
 	case uint:
 		return uint64(tVal), true
 	case uint8:
