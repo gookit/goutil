@@ -247,3 +247,17 @@ func TestMakeByKeys_keepInputKeys(t *testing.T) {
 		assert.Eq(t, "new", maputil.DeepGet(data, "top.sub.list[1]"))
 	}
 }
+
+func TestMakeByKeys_noKeys(t *testing.T) {
+	mp := maputil.MakeByKeys(nil, "val")
+	assert.NotNil(t, mp)
+	assert.Empty(t, mp)
+
+	mp = maputil.MakeByKeys([]string{}, "val")
+	assert.NotNil(t, mp)
+	assert.Empty(t, mp)
+
+	// the result can be written to
+	mp["k"] = "v"
+	assert.Eq(t, "v", mp["k"])
+}
