@@ -104,3 +104,18 @@ func TestFormatTableWideRunes(t *testing.T) {
 	got = cliutil.FormatTable([]string{"城市"}, [][]any{{"NY"}}, style)
 	assert.Eq(t, "| 城市 |\n|   NY |\n", got)
 }
+
+func TestFormatTableRowCellCount(t *testing.T) {
+	cols := []string{"A", "B"}
+
+	t.Run("more cells than columns", func(t *testing.T) {
+		// the cells past the last column are dropped, and do not widen any column
+		got := cliutil.FormatTable(cols, [][]any{{"x", "y", "a long extra cell"}, {1, 2, 3, 4}})
+		assert.Eq(t, "|---+---|\n| <bold>A</> | <bold>B</> |\n|===+===|\n| x | y |\n| 1 | 2 |\n|---+---|", got)
+	})
+
+	t.Run("fewer cells than columns", func(t *testing.T) {
+		got := cliutil.FormatTable(cols, [][]any{{"x"}, {}})
+		assert.Eq(t, "|---+---|\n| <bold>A</> | <bold>B</> |\n|===+===|\n| x |   |\n|   |   |\n|---+---|", got)
+	})
+}

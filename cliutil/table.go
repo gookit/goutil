@@ -133,6 +133,10 @@ func (t *TableBuilder) prepare(cols []string, rows [][]any) {
 	}
 	for _, row := range rows {
 		for i, cell := range row {
+			// a row may hold more cells than there are columns: they are not shown
+			if i >= len(cols) {
+				break
+			}
 			if w := strutil.Utf8Width(fmt.Sprintf("%v", cell)); w > colWidths[i] {
 				colWidths[i] = w
 			}
@@ -178,6 +182,9 @@ func (t *TableBuilder) Format(cols []string, rows [][]any) string {
 	for _, row := range rows {
 		rowStrs := make([]string, len(cols))
 		for i, cell := range row {
+			if i >= len(cols) {
+				break
+			}
 			rowStrs[i] = fmt.Sprintf("%v", cell)
 		}
 		buf.WriteString(t.buildRow(rowStrs, false))
