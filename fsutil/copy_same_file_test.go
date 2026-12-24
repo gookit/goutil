@@ -83,6 +83,29 @@ func TestCopyFileMissingSourcePreservesDestination(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, "keep", string(got))
 }
+
+func TestCopyFileDirectorySource(t *testing.T) {
+	src := t.TempDir()
+	dir := t.TempDir()
+	dst := filepath.Join(dir, "destination")
+	assert.NoErr(t, os.WriteFile(dst, []byte("keep"), 0600))
+
+	if err := fsutil.CopyFile(src, dst); err == nil {
+		t.Fatal("directory source accepted")
+	}
+	got, err := os.ReadFile(dst)
+	assert.NoErr(t, err)
+	assert.Eq(t, "keep", string(got))
+
+	missing := filepath.Join(dir, "missing")
+	if err := fsutil.CopyFile(src, missing); err == nil {
+		t.Fatal("directory source accepted for a new destination")
+	}
+	if _, err := os.Stat(missing); !os.IsNotExist(err) {
+		t.Errorf("expected no destination file, got stat error %v", err)
+	}
+}
+
 func TestMustCopyFileRejectsSameFile(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "source")
 	assert.NoErr(t, os.WriteFile(src, []byte("keep"), 0600))

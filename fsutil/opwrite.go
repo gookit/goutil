@@ -144,6 +144,7 @@ func WriteOSFile(f *os.File, data any) (n int, err error) {
 }
 
 // CopyFile copy a file to another file path.
+// It rejects a directory source before opening the destination.
 // It returns an error if both opened paths refer to the same file.
 func CopyFile(srcPath, dstPath string) error {
 	srcFile, err := os.OpenFile(srcPath, FsRFlags, 0)
@@ -155,6 +156,9 @@ func CopyFile(srcPath, dstPath string) error {
 	srcInfo, err := srcFile.Stat()
 	if err != nil {
 		return err
+	}
+	if srcInfo.IsDir() {
+		return fmt.Errorf("fsutil: source is a directory: %s", srcPath)
 	}
 
 	// Open without truncating so identity is checked against the opened file.
