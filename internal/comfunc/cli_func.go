@@ -5,29 +5,19 @@ import (
 	"strings"
 )
 
-// Cmdline build
+// Cmdline build a command line string from args, quoting each arg
+// the same way ShellQuote does.
 func Cmdline(args []string, binName ...string) string {
-	b := new(strings.Builder)
+	parts := make([]string, 0, len(args)+1)
 
-	if len(binName) > 0 {
-		b.WriteString(binName[0])
-		b.WriteByte(' ')
+	if len(binName) > 0 && binName[0] != "" {
+		parts = append(parts, ShellQuote(binName[0]))
 	}
 
-	for i, a := range args {
-		if i > 0 {
-			b.WriteByte(' ')
-		}
-
-		if strings.ContainsRune(a, '"') {
-			b.WriteString(fmt.Sprintf(`'%s'`, a))
-		} else if a == "" || strings.ContainsRune(a, '\'') || strings.ContainsRune(a, ' ') {
-			b.WriteString(fmt.Sprintf(`"%s"`, a))
-		} else {
-			b.WriteString(a)
-		}
+	for _, a := range args {
+		parts = append(parts, ShellQuote(a))
 	}
-	return b.String()
+	return strings.Join(parts, " ")
 }
 
 // ShellQuote quote a string on contains ', ", SPACE. refer strconv.Quote()
@@ -59,6 +49,19 @@ func ShellQuote(a string) string {
 	// no quote char OR not need quote
 	if quote == 0 {
 		return a
+	}
+
+	// Double quotes still let a shell expand $ and backticks, so an
+	// arg holding either one has to be single quoted instead.
+	if quote == '"' && strings.ContainsAny(a, "$`") {
+		quote = '\''
+	}
+
+	if quote == '\'' {
+		// A single quote cannot appear inside single quotes. Close
+		// the quoted part, add an escaped quote and reopen it, so an
+		// arg holding both quote chars survives: a"b'c -> 'a"b'\''c'
+		return "'" + strings.ReplaceAll(a, "'", `'\''`) + "'"
 	}
 	return fmt.Sprintf("%c%s%c", quote, a, quote)
 }

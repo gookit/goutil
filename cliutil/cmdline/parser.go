@@ -149,25 +149,30 @@ func (p *LineParser) parseNode(node string, sep byte) {
 			if p.quoteIndex > 0 {
 				p.tempNode.WriteString(node) // eg: node="--pretty=format:'one two'"
 			} else {
-				p.tempNode.WriteString(node[:maxIdx]) // remove last quote
+				p.tempNode.WriteString(unescapeQuoted(node[:maxIdx], p.quoteChar)) // remove last quote
 			}
 			p.appendTempNode()
-		} else { // goon ... write to temp node
+		} else if p.quoteIndex > 0 { // goon ... write to temp node
 			p.tempNode.WriteString(node)
+		} else {
+			p.tempNode.WriteString(unescapeQuoted(node, p.quoteChar))
 		}
 		return
 	}
 
 	// quote start
 	if start == comdef.DoubleQuote || start == comdef.SingleQuote {
+		// A node ending in the '\'' escape is not a closed quote:
+		// the quoted part goes on in the next node. eg: 'a'\'' b"c'
+		escapeEnds := start == comdef.SingleQuote && strings.HasSuffix(node, `'\''`)
 		// only one words. eg: `-m "msg"`. a lone quote char opens a quote. eg: `-m " msg"`
-		if end == start && maxIdx > 0 {
-			p.args = append(p.args, node[1:maxIdx])
+		if end == start && maxIdx > 0 && !escapeEnds {
+			p.args = append(p.args, unescapeQuoted(node[1:maxIdx], start))
 			return
 		}
 
 		p.quoteChar = start
-		p.tempNode.WriteString(node[1:])
+		p.tempNode.WriteString(unescapeQuoted(node[1:], start))
 	} else if end == comdef.DoubleQuote || end == comdef.SingleQuote {
 		p.args = append(p.args, node) // only one node: `msg"`
 	} else {
@@ -187,6 +192,15 @@ func (p *LineParser) parseNode(node string, sep byte) {
 			p.args = append(p.args, node)
 		}
 	}
+}
+
+// unescapeQuoted undoes the escape ShellQuote puts inside a single
+// quoted arg, so the quoted form of a"b'c parses back to a"b'c.
+func unescapeQuoted(s string, quoteChar byte) string {
+	if quoteChar == comdef.SingleQuote {
+		return strings.ReplaceAll(s, `'\''`, `'`)
+	}
+	return s
 }
 
 func (p *LineParser) appendTempNode() {
