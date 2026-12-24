@@ -155,3 +155,20 @@ func Test_Dotenv_trimFileWithBaseDir(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, []string{filepath.Join("testdata", ".env.prod")}, c.LoadedFiles())
 }
+
+func Test_Dotenv_zeroValue(t *testing.T) {
+	// A Dotenv built as a struct literal (not via NewDotenv) must not
+	// panic on a nil loadData map when loading values.
+	c := &envutil.Dotenv{UpperKey: true, DotenvFirst: true}
+	defer c.Reset()
+
+	assert.NoErr(t, c.LoadText("T_ZERO_VALUE_KEY=zero"))
+	assert.Eq(t, "zero", os.Getenv("T_ZERO_VALUE_KEY"))
+	assert.Eq(t, map[string]string{"T_ZERO_VALUE_KEY": "zero"}, c.LoadedData())
+
+	// The zero value is usable too.
+	var z envutil.Dotenv
+	defer z.Reset()
+	assert.NoErr(t, z.LoadText("T_ZERO_VALUE_KEY2=zero2"))
+	assert.Eq(t, "zero2", os.Getenv("T_ZERO_VALUE_KEY2"))
+}

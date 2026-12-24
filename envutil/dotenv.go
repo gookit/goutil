@@ -126,6 +126,11 @@ func (c *Dotenv) parseFile(filePath string) error {
 }
 
 func (c *Dotenv) parseAndSetEnv(contents string) error {
+	// Allow zero value / struct literal use without NewDotenv.
+	if c.loadData == nil {
+		c.loadData = make(map[string]string)
+	}
+
 	// Parse ENV lines
 	envMp, err := comfunc.ParseEnvLines(contents, comfunc.ParseEnvLineOption{
 		SkipOnErrorLine: true,
