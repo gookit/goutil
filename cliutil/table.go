@@ -6,6 +6,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/gookit/goutil/strutil"
 	"github.com/gookit/goutil/x/ccolor"
 	"github.com/gookit/goutil/x/stdio"
 )
@@ -128,13 +129,12 @@ func (t *TableBuilder) prepare(cols []string, rows [][]any) {
 	// 计算每列的最大宽度 (包含padding)
 	colWidths := make([]int, len(cols))
 	for i, col := range cols {
-		colWidths[i] = len(col)
+		colWidths[i] = strutil.Utf8Width(col)
 	}
 	for _, row := range rows {
 		for i, cell := range row {
-			str := fmt.Sprintf("%v", cell)
-			if len(str) > colWidths[i] {
-				colWidths[i] = len(str)
+			if w := strutil.Utf8Width(fmt.Sprintf("%v", cell)); w > colWidths[i] {
+				colWidths[i] = w
 			}
 		}
 	}
@@ -234,7 +234,7 @@ func (t *TableBuilder) buildRow(cells []string, isHeader bool) string {
 
 		switch alignment {
 		case 1: // 居中
-			totalPad := width - len(cell)
+			totalPad := width - strutil.Utf8Width(cell)
 			if totalPad > 0 {
 				leftPad := totalPad / 2
 				rightPad := totalPad - leftPad
@@ -242,10 +242,10 @@ func (t *TableBuilder) buildRow(cells []string, isHeader bool) string {
 				padRight = strings.Repeat(" ", padding+rightPad)
 			}
 		case 2: // 右对齐
-			padLeft = strings.Repeat(" ", width+padding-len(cell))
+			padLeft = strings.Repeat(" ", width+padding-strutil.Utf8Width(cell))
 			padRight = strings.Repeat(" ", padding)
 		default: // 左对齐
-			padRight = strings.Repeat(" ", width+padding-len(cell))
+			padRight = strings.Repeat(" ", width+padding-strutil.Utf8Width(cell))
 		}
 
 		sb.WriteString(padLeft)
