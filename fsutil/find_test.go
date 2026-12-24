@@ -14,6 +14,20 @@ import (
 	"github.com/gookit/goutil/x/fakeobj"
 )
 
+func TestFindAllInParentDirsPreservesOptions(t *testing.T) {
+	opts := []fsutil.FindParentOptFn{
+		func(o *fsutil.FindParentOption) { o.MaxLevel = 2 },
+		func(o *fsutil.FindParentOption) { o.NeedDir = true },
+	}
+	dir := t.TempDir()
+	child := filepath.Join(dir, "child")
+	assert.NoErr(t, os.Mkdir(child, 0755))
+
+	// First look for files, then reuse the full option list for directories.
+	assert.Empty(t, fsutil.FindAllInParentDirs(dir, "child", opts[:1]...))
+	assert.Eq(t, child, fsutil.FindOneInParentDirs(dir, "child", opts...))
+}
+
 func TestFindAllInParentDirs(t *testing.T) {
 	// find all
 	ss := fsutil.FindAllInParentDirs("testdata", "find.go", func(opt *fsutil.FindParentOption) {

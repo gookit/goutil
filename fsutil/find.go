@@ -84,7 +84,8 @@ type FindParentOptFn func(opt *FindParentOption)
 // FindAllInParentDirs looks for all match file(default)/dir in the current directory and parent directories
 func FindAllInParentDirs(dirPath, name string, optFns ...FindParentOptFn) []string {
 	var foundPaths []string
-	optFns = append(optFns, func(opt *FindParentOption) {
+	// Appending to a subslice must not overwrite the caller's next option.
+	optFns = append(optFns[:len(optFns):len(optFns)], func(opt *FindParentOption) {
 		opt.OnlyOne = false
 	})
 
