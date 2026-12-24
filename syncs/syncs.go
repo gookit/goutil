@@ -46,10 +46,13 @@ func NewSafeMap[K comparable, V any]() *SafeMap[K, V] {
 	}
 }
 
-// Set value to map.
+// Set value to map. The zero value of SafeMap is ready to use.
 func (m *SafeMap[K, V]) Set(key K, value V) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.data == nil {
+		m.data = make(map[K]V)
+	}
 	m.data[key] = value
 }
 
@@ -68,11 +71,18 @@ func (m *SafeMap[K, V]) Delete(key K) {
 	delete(m.data, key)
 }
 
-// Range iterate map values.
+// Range iterate map values. It iterates over a snapshot taken under the
+// lock, so fn may safely call other SafeMap methods (such as Set) without
+// deadlocking; entries added by fn are not visited.
 func (m *SafeMap[K, V]) Range(fn func(key K, value V)) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
+	snapshot := make(map[K]V, len(m.data))
 	for key, value := range m.data {
+		snapshot[key] = value
+	}
+	m.mu.RUnlock()
+
+	for key, value := range snapshot {
 		fn(key, value)
 	}
 }
@@ -86,5 +96,7 @@ func (m *SafeMap[K, V]) Clear() {
 
 // Len get map length.
 func (m *SafeMap[K, V]) Len() int {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	return len(m.data)
 }

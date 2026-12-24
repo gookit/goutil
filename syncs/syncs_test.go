@@ -5,6 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/gookit/goutil/syncs"
 	"github.com/gookit/goutil/testutil"
@@ -168,4 +169,47 @@ func TestSafeMap(t *testing.T) {
 		assert.True(t, ok2)
 		assert.Equal(t, true, value2)
 	})
+}
+
+func TestSafeMapZeroValueUsable(t *testing.T) {
+	var m syncs.SafeMap[string, int]
+	m.Set("a", 1)
+	value, ok := m.Get("a")
+	assert.True(t, ok)
+	assert.Equal(t, 1, value)
+	assert.Equal(t, 1, m.Len())
+}
+
+func TestSafeMapLenConcurrentWithSet(t *testing.T) {
+	m := syncs.NewSafeMap[int, int]()
+	var wg sync.WaitGroup
+	for g := 0; g < 4; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			for i := 0; i < 500; i++ {
+				m.Set(g*1000+i, i)
+				_ = m.Len()
+			}
+		}(g)
+	}
+	wg.Wait()
+	assert.Equal(t, 2000, m.Len())
+}
+
+func TestSafeMapRangeCallbackCanSet(t *testing.T) {
+	m := syncs.NewSafeMap[string, int]()
+	m.Set("a", 1)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		m.Range(func(key string, value int) { m.Set("b", 2) })
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("Range deadlocked when callback calls Set")
+	}
+	_, ok := m.Get("b")
+	assert.True(t, ok)
 }
