@@ -69,3 +69,33 @@ func TestNewCrypt_hexEnc(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, srcStr, decStr)
 }
+
+func TestAesCrypt_malformedCiphertextReturnsError(t *testing.T) {
+	p := secutil.NewAesCrypt()
+	p.Config(func(c *secutil.CryptConfig) {
+		c.Key = "abcd12345678abcd"
+		c.IV = "1234567812345678"
+		c.Encoder = nil
+	})
+
+	// truncated / corrupt ciphertext: not a whole number of AES blocks
+	_, err := p.Decrypt([]byte("short"))
+	assert.Err(t, err)
+
+	_, err = p.Decrypt(nil)
+	assert.Err(t, err)
+}
+
+func TestAesCrypt_invalidIVReturnsError(t *testing.T) {
+	p := secutil.NewAesCrypt()
+	p.Config(func(c *secutil.CryptConfig) {
+		c.Key = "abcd12345678abcd"
+		c.IV = "too-short"
+	})
+
+	_, err := p.EncryptString("hi123456")
+	assert.Err(t, err)
+
+	_, err = p.DecryptString("07QaVXqF5Q8Ko9OtE6U9cg==")
+	assert.Err(t, err)
+}
