@@ -248,7 +248,7 @@ func ValToString(rv reflect.Value, defaultAsErr bool) (str string, err error) {
 	case reflect.String:
 		str = rv.String()
 	case reflect.Float32, reflect.Float64:
-		str = strconv.FormatFloat(rv.Float(), 'f', -1, 64)
+		str = strconv.FormatFloat(rv.Float(), 'f', -1, rv.Type().Bits())
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		str = strconv.FormatInt(rv.Int(), 10)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
