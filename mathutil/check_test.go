@@ -108,6 +108,26 @@ func TestCompareMixedNumbers(t *testing.T) {
 	}
 }
 
+func TestCompareLargeUint(t *testing.T) {
+	big := uint64(math.MaxUint64)
+	for _, tc := range []struct {
+		first, second any
+		op            string
+		want          bool
+	}{
+		{big, 1, ">", true},
+		{big, 1, "<", false},
+		{big, 1, "!=", true},
+		{-1, big, "<", true},
+		{-1, big, "=", false},
+		{big, big, "=", true},
+		{big, big - 1, ">", true},
+		{uint64(math.MaxInt64) + 1, int64(math.MaxInt64), ">", true},
+	} {
+		assert.Eq(t, tc.want, mathutil.Compare(tc.first, tc.second, tc.op), "%v %s %v", tc.first, tc.op, tc.second)
+	}
+}
+
 func TestInRange(t *testing.T) {
 	assert.True(t, mathutil.InRange(1, 1, 2))
 	assert.True(t, mathutil.InRange(1, 1, 1))

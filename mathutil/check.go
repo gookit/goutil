@@ -67,6 +67,10 @@ func Compare(first, second any, op string) bool {
 				return CompInt64(int1, int2, op)
 			}
 		}
+		// an unsigned value that does not fit in int64
+		if IsInteger(first) && IsInteger(second) {
+			return CompValue(exactNumericValue(first).Cmp(exactNumericValue(second)), 0, op)
+		}
 	}
 
 	return false
