@@ -541,12 +541,12 @@ func GlobMatch(pattern, s string) bool {
 func LikeMatch(pattern, s string) bool {
 	ln := len(pattern)
 	if ln < 2 {
-		return false
+		return pattern == "%" || pattern == s
 	}
 
 	// eg `%abc` `%abc%`
 	if pattern[0] == '%' {
-		if ln > 2 && pattern[ln-1] == '%' {
+		if pattern[ln-1] == '%' {
 			return strings.Contains(s, pattern[1:ln-1])
 		}
 		return strings.HasSuffix(s, pattern[1:])
