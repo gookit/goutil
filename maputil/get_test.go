@@ -327,6 +327,21 @@ var testMp01 = map[string]any{
 	"key2": 34,
 }
 
+func TestKeysNonString(t *testing.T) {
+	keys := maputil.Keys(map[int]string{42: "a", -3: "b"})
+	assert.Contains(t, keys, "42")
+	assert.Contains(t, keys, "-3")
+
+	mixed := map[any]int{"one": 1, 2: 2}
+	keys = maputil.Keys(&mixed)
+	assert.Contains(t, keys, "one")
+	assert.Contains(t, keys, "2")
+
+	got := make(map[string]any)
+	maputil.EachAnyMap(mixed, func(key string, val any) { got[key] = val })
+	assert.Eq(t, map[string]any{"one": 1, "2": 2}, got)
+}
+
 func TestKeys(t *testing.T) {
 	ln := len(testMp01)
 	ret := maputil.Keys(testMp01)
