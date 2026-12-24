@@ -11,6 +11,20 @@ import (
 	"github.com/gookit/goutil/x/assert"
 )
 
+func TestStrictIntegerRange(t *testing.T) {
+	for _, v := range []any{-1, int8(-1), int16(-1), int32(-1), int64(-1)} {
+		n, ok := mathutil.StrictUint(v)
+		assert.False(t, ok)
+		assert.Eq(t, uint64(0), n)
+	}
+	n, ok := mathutil.StrictInt(uint64(1 << 63))
+	assert.False(t, ok)
+	assert.Eq(t, int64(0), n)
+	n, ok = mathutil.StrictInt(uint64(1<<63 - 1))
+	assert.True(t, ok)
+	assert.Eq(t, int64(1<<63-1), n)
+}
+
 func TestStrictInt(t *testing.T) {
 	is := assert.New(t)
 
