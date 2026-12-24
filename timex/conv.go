@@ -297,7 +297,12 @@ func ParseRange(expr string, opt *ParseRangeOpt) (start, end time.Time, err erro
 
 	// with compare operator. eg: "<1h", ">1h"
 	if expr[0] == '<' || expr[0] == '>' {
-		tt, err1 := TryToTime(strings.Trim(expr[1:], " ="), opt.BaseTime)
+		operand := strings.Trim(expr[1:], " =")
+		if operand == "" {
+			err = fmt.Errorf("invalid time range expr: %s", expr)
+			return
+		}
+		tt, err1 := TryToTime(operand, opt.BaseTime)
 		if err1 != nil {
 			err = err1
 			return

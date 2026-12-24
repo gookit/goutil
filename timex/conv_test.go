@@ -223,6 +223,7 @@ func TestParseRange(t *testing.T) {
 		// duration string
 		{"-5s", 1672671840, timex.ZeroUnix, true},
 		{"> 5s", 1672671850, timex.ZeroUnix, true},
+		{">= 5s", 1672671850, timex.ZeroUnix, true},
 		{"-5s~5s", 1672671840, 1672671850, true},
 		{"~5s", timex.ZeroUnix, 1672671850, true},
 		{"< 5s", timex.ZeroUnix, 1672671850, true},
@@ -230,6 +231,10 @@ func TestParseRange(t *testing.T) {
 		{"1hour", 1672675445, timex.ZeroUnix, true},
 		// invalid
 		{"~", timex.ZeroUnix, timex.ZeroUnix, false},
+		{"<", timex.ZeroUnix, timex.ZeroUnix, false},
+		{">", timex.ZeroUnix, timex.ZeroUnix, false},
+		{"<= ", timex.ZeroUnix, timex.ZeroUnix, false},
+		{">=", timex.ZeroUnix, timex.ZeroUnix, false},
 		{" ", timex.ZeroUnix, timex.ZeroUnix, false},
 		{"invalid", timex.ZeroUnix, timex.ZeroUnix, false},
 		{"2invalid", timex.ZeroUnix, timex.ZeroUnix, false},
