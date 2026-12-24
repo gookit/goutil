@@ -144,8 +144,10 @@ func (p *LineParser) parseNode(node string, sep byte) {
 	if p.quoteChar != 0 {
 		p.tempNode.WriteByte(sep)
 
-		// end quotes
-		if end == p.quoteChar {
+		// end quotes. a node ending in the '\'' escape does not close the quote:
+		// the quoted part goes on in the next node, as on the first node above
+		escapeEnds := p.quoteIndex == 0 && p.quoteChar == comdef.SingleQuote && strings.HasSuffix(node, `'\''`)
+		if end == p.quoteChar && !escapeEnds {
 			if p.quoteIndex > 0 {
 				p.tempNode.WriteString(node) // eg: node="--pretty=format:'one two'"
 			} else {

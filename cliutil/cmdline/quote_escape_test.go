@@ -26,7 +26,7 @@ func TestQuote_dollarAndBacktick(t *testing.T) {
 // The quoted form must also survive ParseLine, so a line built by
 // LineBuild parses back to the args it was built from.
 func TestQuote_parseRoundTrip(t *testing.T) {
-	for _, arg := range []string{`a"b'c`, `a b'c"d`, `a'$HOME`, `a $HOME`, "a `id`", `a' b"c`, `a'b c"d`, `a b'c d"e`} {
+	for _, arg := range []string{`a"b'c`, `a b'c"d`, `a'$HOME`, `a $HOME`, "a `id`", `a' b"c`, `a'b c"d`, `a b'c d"e`, "the users' $HOME dir", `a b' "c`} {
 		line := cmdline.LineBuild("bin", []string{arg})
 		assert.Eq(t, []string{"bin", arg}, cmdline.ParseLine(line))
 	}
