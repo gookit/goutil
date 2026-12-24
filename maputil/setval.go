@@ -261,8 +261,22 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 				// get real type: any -> map
 				tmpV, isPtr = getRealVal(tmpV)
 				if tmpV.Kind() == reflect.Map {
-					rv = tmpV
-					continue
+					if !tmpV.IsNil() {
+						rv = tmpV
+						continue
+					}
+
+					// a nil map cannot be written to: fill a new one, then store it
+					newMp := reflect.MakeMap(tmpV.Type())
+					if err = setMapByKeys(newMp, keys[i+1:], nv); err != nil {
+						break
+					}
+					if isPtr {
+						tmpV.Set(newMp)
+					} else {
+						rv.SetMapIndex(rftK, newMp)
+					}
+					break
 				}
 
 				// sub is slice and is not ptr
@@ -343,9 +357,13 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 					newAdd = reflect.Append(newAdd, reflect.New(elemTyp).Elem())
 				}
 
-				rv = reflect.AppendSlice(rv, newAdd)
+				rv.Set(reflect.AppendSlice(rv, newAdd))
 			}
 
+			if rv.Type().Elem().Kind() != reflect.Slice {
+				err = setSliceElemByKeys(rv, idx, keys[i+1:], nv)
+				break
+			}
 			rv = rv.Index(idx)
 		} else {
 			err = fmt.Errorf(
