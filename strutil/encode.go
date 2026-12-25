@@ -107,7 +107,7 @@ func B32Encode(str string) string {
 
 // B32Decode base32 decode
 func B32Decode(str string) string {
-	dec, _ := B32Std.DecodeString(str)
+	dec, _ := B32Std.DecodeString(strings.TrimRight(str, "="))
 	return string(dec)
 }
 
@@ -128,12 +128,13 @@ func B64EncodeBytes(src []byte) []byte {
 
 // B64Decode base64 decode
 func B64Decode(str string) string {
-	dec, _ := B64Std.DecodeString(str)
+	dec, _ := B64Std.DecodeString(strings.TrimRight(str, "="))
 	return string(dec)
 }
 
 // B64DecodeBytes base64 decode
 func B64DecodeBytes(str []byte) []byte {
+	str = bytes.TrimRight(str, "=")
 	dbuf := make([]byte, B64Std.DecodedLen(len(str)))
 	n, _ := B64Std.Decode(dbuf, str)
 	return dbuf[:n]
