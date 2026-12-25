@@ -80,6 +80,7 @@ func Range(expr string, handle func(val int)) error {
 func Expand(expr string) ([]int, error) {
 	var nums []int
 	for _, item := range strings.Split(expr, ",") {
+		item = strings.TrimSpace(item)
 		if item == "" {
 			continue
 		}
@@ -105,7 +106,7 @@ func Expand(expr string) ([]int, error) {
 // 处理范围格式
 // eg: "1-30" -> [1, 30], "-20-2" -> [-20, 2]
 func parseIntRange(value string, sepIdx int) (min int, max int, err error) {
-	start, end := value[:sepIdx], value[sepIdx+1:]
+	start, end := strings.TrimSpace(value[:sepIdx]), strings.TrimSpace(value[sepIdx+1:])
 
 	min, err = strconv.Atoi(start)
 	if err != nil {
