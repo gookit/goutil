@@ -14,6 +14,80 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`structs.ParseTagValueDefault`** dropped the field name and added spurious options for tags
+  with commas: `",omitempty"` produced `{"name": "", "omitempty": "true"}` (so
+  `StructToMap`/`SetValues` missed the field) and `"-,"` or trailing/repeated commas added an empty
+  `"": "true"` entry. An empty name falls back to the field name now and empty option tokens are
+  skipped ([#430](https://github.com/gookit/goutil/pull/430)).
+- **`cliutil.OutputLines`** split on `\n` only, so CRLF output kept a `\r` at the end of every line
+  (`"a\r\nb\r\n"` gave `[]string{"a\r", "b\r"}`), unlike `cmdr.OutputLines`. `\r\n` is
+  normalized before splitting now ([#428](https://github.com/gookit/goutil/pull/428)).
+- **`maputil.MakeByKeys`** panicked with `index out of range [-1]` when called with no keys
+  (`MakeByKeys(nil, "val")`, `[]string{}`). It returns an empty map now
+  ([#427](https://github.com/gookit/goutil/pull/427)).
+- **`cliutil.FormatTable`** panicked with `index out of range` when a row had more cells than there
+  are columns; both the width pass and the render pass stop at the last column now
+  ([#426](https://github.com/gookit/goutil/pull/426)).
+- **`timex.Elapsed`** picked the unit with a strict `>`, so exactly one hour printed as
+  `60.00mins`, one second as `1000.00ms`, and a negative duration (end before start) always printed
+  in microseconds (`-2h` was `-7200000000.00µs`). It compares the absolute value with `>=` now, so
+  `1h` is `1.00hrs` and `-2h` is `-2.00hrs`
+  ([#425](https://github.com/gookit/goutil/pull/425)).
+- **`strutil.SimpleMatch`** stopped checking keywords after a matched `$` suffix:
+  `SimpleMatch("hi inhere, age is 120", []string{"120$", "not-exists"})` returned true. A matched
+  suffix continues to the next keyword now, while a failed one still returns false
+  ([#424](https://github.com/gookit/goutil/pull/424)).
+- **`maputil.SetByPath`/`SetByKeys`** (and the `Data` methods) panicked when the path went through a
+  map that was present but nil (`map[string]any{"user": map[string]string(nil)}`), and a pointer to
+  a slice of maps panicked on a nil map element or grew the slice in a local copy that was never
+  written back. A new map of the same type is stored in the parent (only when the write succeeds)
+  and the grown slice is set back now; maps inside `*[]any` can be set by path too
+  ([#423](https://github.com/gookit/goutil/pull/423)).
+- **`envutil.Dotenv`** could only be used via `NewDotenv()`: a struct literal
+  (`&envutil.Dotenv{UpperKey: true}`) or the zero value panicked with `assignment to entry in nil
+  map` on the first loaded value. `loadData` is initialized lazily now
+  ([#422](https://github.com/gookit/goutil/pull/422)).
+- **`strutil.UpperFirst`/`LowerFirst`** only converted ASCII letters although they call
+  `unicode.ToUpper`/`ToLower`: `UpperFirst("привет")` and `LowerFirst("École")` returned the input
+  unchanged. The first rune is decoded with `utf8.DecodeRuneInString` now, so Unicode letters and
+  titlecase letters convert as well ([#421](https://github.com/gookit/goutil/pull/421)).
+- **`reflects.SafeCall2`** read the results without checking the function signature: `func() {}`
+  panicked with an index out of range, `func() (int, string)` panicked in `IsNil`, and
+  `func() (int, int, error)` returned the value with a nil error. Unsupported functions and
+  non-func values return an error now, and the func is not called
+  ([#420](https://github.com/gookit/goutil/pull/420)).
+- **`syncs.SafeMap`** was not fully goroutine-safe: `Len()` read the map without the lock (a data
+  race with `Set`), the zero value panicked on `Set`, and `Range` held the read lock while calling
+  `fn`, so a callback calling `Set`/`Delete`/`Clear` deadlocked. `Len` uses the read lock, `Set`
+  initializes a zero-value map, and `Range` iterates a snapshot and calls `fn` unlocked (entries
+  added by `fn` are not visited) ([#419](https://github.com/gookit/goutil/pull/419)).
+- **`cliutil/cmdline.Quote`/`ShellQuote`/`cmdr.Cmdline`** quoted args with both quote chars
+  incorrectly (`a"b'c` became `'a"b'c'`, which a shell reads as `a"bc`), wrapped args holding `$`
+  or a backtick in double quotes where a shell still expands them, and `cmdr.Cmdline` left a tab
+  bare (splitting the arg when parsed back). Embedded single quotes are escaped shell-style
+  (`'a"b'\''c'`), args with `$`/backticks are single quoted, `cmdr.Cmdline` uses `ShellQuote`, and
+  `LineParser` undoes the escape again
+  ([#418](https://github.com/gookit/goutil/pull/418)).
+- **`timex.HowLongAgo2`/`FromNowWith`** panicked with an index out of range for an empty custom
+  message list (`nil` or `[]TimeMessage{}`). They return an empty string now
+  ([#417](https://github.com/gookit/goutil/pull/417)).
+- **`strutil.BaseConvByTpl`/`BaseConvIntByTpl`** indexed a custom alphabet by bytes, so a
+  multi-byte alphabet such as `"零一"` encoded and decoded incorrectly and could return a partial
+  byte as another character; `BaseConvIntByTpl` also divided by zero for an empty alphabet. Custom
+  digits are indexed by rune now, keeping the byte lookup for ASCII alphabets
+  ([#416](https://github.com/gookit/goutil/pull/416)).
+- **`strutil.GlobMatch`** replaced `/` with a literal `S` in both inputs, so `GlobMatch("a/b",
+  "aSb")` returned true. A placeholder absent from both inputs is used now, so wildcards still span
+  separators while a slash never matches a literal character
+  ([#415](https://github.com/gookit/goutil/pull/415)).
+- **`strutil.LikeMatch`** rejected a one-character literal even when identical (`LikeMatch("x",
+  "x")` was false), and a bare `%` wildcard did not match; `%%` was only treated as a wildcard when
+  longer than two characters. Short patterns compare directly now and a bare `%` matches any input
+  ([#414](https://github.com/gookit/goutil/pull/414)).
+- **`strutil.BaseConv`** parsed a decimal input with `strconv.ParseUint(..., 0)`, whose bit size is
+  the platform `int`: on 32-bit builds `BaseConv("4294967296", 10, 16)` panicked with a range
+  error. It parses 64 bits now
+  ([#413](https://github.com/gookit/goutil/pull/413)).
 - **`cliutil/cmdline.LineParser`** split the line on spaces only, so a tab-separated command
   (`git\tstatus\t--short`) came back as one argument with the tabs embedded, and `sysutil.BinAndArgs`
   treated the whole line as the binary name. Tabs separate arguments now, each node keeps the
