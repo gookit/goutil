@@ -176,9 +176,15 @@ func (f *Finder) prepare() *findRun {
 	f.debugf("PREPARE done. type-flag: %s, concurrency: %d", c.FindFlags, coNum)
 	f.debugf("config: %+v", c)
 	// 创建队列
+	//
+	// the root dirs are queued before any worker starts, so the queue must have room for all of them.
+	queueSize := coNum * 8 * 2
+	if rootNum := len(c.ScanDirs); rootNum > queueSize {
+		queueSize = rootNum
+	}
 	return &findRun{
 		ch:       make(chan Elem, coNum*8*3),
-		dirQueue: make(chan scanDir, coNum*8*2),
+		dirQueue: make(chan scanDir, queueSize),
 	}
 }
 
