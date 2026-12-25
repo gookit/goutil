@@ -20,7 +20,8 @@ func Cmdline(args []string, binName ...string) string {
 	return strings.Join(parts, " ")
 }
 
-// ShellQuote quote a string on contains ', ", SPACE. refer strconv.Quote()
+// ShellQuote quote a string on contains ', ", SPACE or a shell
+// metacharacter. refer strconv.Quote()
 func ShellQuote(a string) string {
 	if a == "" {
 		return `""`
@@ -44,6 +45,11 @@ func ShellQuote(a string) string {
 		quote = '"'
 	} else if strings.ContainsAny(a, " \t") {
 		quote = '"'
+	} else if strings.ContainsAny(a, "$`;&|<>()\n\r\\*?~#{}[]!") {
+		// A shell metacharacter needs no space to act: a bare $HOME
+		// expands, a;b runs two commands, *.go globs. Single quotes
+		// keep every one of them literal.
+		quote = '\''
 	}
 
 	// no quote char OR not need quote
