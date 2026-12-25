@@ -104,6 +104,9 @@ func HowLongAgo(diffSec int64) string {
 // HowLongAgo2 format diff time seconds with custom TimeMessage list
 func HowLongAgo2(diffSec int64, tms []TimeMessage) string {
 	length := len(tms)
+	if length == 0 {
+		return ""
+	}
 
 	var msg string
 	var secs []int
