@@ -14,6 +14,29 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`mathutil.ToInt`** checked only the upper bound (`MaxInt32`) for `int64`, `time.Duration` and
+  `Int64able` inputs, so a value below `math.MinInt32` (`int64(math.MinInt32 - 1)`,
+  `json.Number("-2147483649")`) converted silently and wrapped on 32-bit builds. The lower bound is
+  checked now with the same overflow error ([#437](https://github.com/gookit/goutil/pull/437)).
+- **`cliutil.ShellQuote`** left arguments containing shell metacharacters bare, so a value such
+  as `$HOME/a;b` was expanded or split by the shell. Values with a shell metacharacter (`$`,
+  backticks, `;`, `&`, `|`, `<`, `>`, `(`, `)`, newline, `\`, `*`, `?`, `~`, `#`, `{`, `}`, `[`,
+  `]`, `!`) are single-quoted now; this is a behaviour change for arguments that used to be
+  emitted without quotes ([#436](https://github.com/gookit/goutil/pull/436)).
+- **`strutil.ToByteSize`** (and so `SafeByteSize`/`ParseSizeRange`) accepted `NaN` (`"NaNK"`,
+  `"nanM"`): NaN is neither negative nor `>= math.MaxUint64`, so it slipped past both guards and
+  returned a huge size without an error. NaN is rejected with `ErrInvalidSizeExpr` now
+  ([#434](https://github.com/gookit/goutil/pull/434)).
+- **`finder.Finder`** hung with more than 16 scan dirs: all root dirs were queued before the workers
+  started, and the queue held only `concurrency * 16` entries. The queue has room for all scan dirs
+  now ([#433](https://github.com/gookit/goutil/pull/433)).
+- **`strutil.Utf8Padding`** repeated a zero-width padding string (a combining mark, a zero-width
+  joiner), which adds no display columns and can alter the adjacent text. It falls back to spaces
+  now, like an empty padding string ([#432](https://github.com/gookit/goutil/pull/432)).
+- **`strutil.CamelCase`** applied the repetition to the last character of the separator only, so a
+  separator like `::` matched `:::` and could leave a stray separator. The whole separator is
+  matched now, an empty separator returns the input, and the final ASCII letter is kept even when
+  it also occurs in the separator ([#431](https://github.com/gookit/goutil/pull/431)).
 - **`structs.ParseTagValueDefault`** dropped the field name and added spurious options for tags
   with commas: `",omitempty"` produced `{"name": "", "omitempty": "true"}` (so
   `StructToMap`/`SetValues` missed the field) and `"-,"` or trailing/repeated commas added an empty

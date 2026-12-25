@@ -157,19 +157,19 @@ func CamelCase(s string, sep ...string) string {
 	}
 
 	// Not contains sep char
-	if !strings.Contains(s, sepChar) {
+	if sepChar == "" || !strings.Contains(s, sepChar) {
 		return s
 	}
 
 	// Get regexp instance
 	rgx, ok := toCamelRegs[sepChar]
 	if !ok {
-		rgx = regexp.MustCompile(regexp.QuoteMeta(sepChar) + "+[a-zA-Z]")
+		rgx = regexp.MustCompile("(?:" + regexp.QuoteMeta(sepChar) + ")+[a-zA-Z]")
 	}
 
 	return rgx.ReplaceAllStringFunc(s, func(s string) string {
-		s = strings.TrimLeft(s, sepChar)
-		return UpperFirst(s)
+		// Each match ends in exactly one ASCII letter.
+		return UpperFirst(s[len(s)-1:])
 	})
 }
 

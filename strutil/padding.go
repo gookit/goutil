@@ -75,9 +75,8 @@ func fitPad(pad string, need int, byWidth bool) string {
 		unit = Utf8Width(pad)
 	}
 	if unit <= 0 {
-		// A pad without width (for example only combining marks) cannot fill
-		// anything by columns; fall back to repeating it once per column.
-		unit = 1
+		// Repeating a zero-width pad cannot fill any display columns.
+		return strings.Repeat(" ", need)
 	}
 	rep := Repeat(pad, (need+unit-1)/unit)
 	if byWidth {
