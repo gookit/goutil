@@ -48,6 +48,13 @@ func TestToInt(t *testing.T) {
 		json.Number("2147483648"),
 	}
 
+	underTests := []any{
+		// case for underflow: same magnitude below MinInt32
+		int64(math.MinInt32 - 1),
+		time.Duration(math.MinInt32 - 1),
+		json.Number("-2147483649"),
+	}
+
 	// To int
 	t.Run("To int", func(t *testing.T) {
 		intVal, err := mathutil.Int("2")
@@ -83,6 +90,17 @@ func TestToInt(t *testing.T) {
 			is.Err(err, "input: %v", in)
 			is.Eq(0, intVal)
 		}
+
+		for _, in := range underTests {
+			intVal, err = mathutil.ToInt(in)
+			is.Err(err, "input: %v", in)
+			is.Eq(0, intVal)
+		}
+
+		// the MinInt32 boundary itself still converts
+		intVal, err = mathutil.ToInt(int64(math.MinInt32))
+		is.Nil(err)
+		is.Eq(math.MinInt32, intVal)
 
 		is.Panics(func() {
 			mathutil.MustInt([]int{23})
