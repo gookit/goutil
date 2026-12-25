@@ -526,9 +526,15 @@ func PathMatch(pattern, s string) bool {
 //
 // Difference with PathMatch() is: `*` can match any char, contain `/`.
 func GlobMatch(pattern, s string) bool {
-	// replace `/` to `S` for path.Match
-	pattern = strings.Replace(pattern, "/", "S", -1)
-	s = strings.Replace(s, "/", "S", -1)
+	// Hide separators from path.Match without aliasing a literal character.
+	if strings.Contains(pattern, "/") || strings.Contains(s, "/") {
+		var placeholder rune
+		for strings.ContainsRune(pattern, placeholder) || strings.ContainsRune(s, placeholder) {
+			placeholder++
+		}
+		pattern = strings.ReplaceAll(pattern, "/", string(placeholder))
+		s = strings.ReplaceAll(s, "/", string(placeholder))
+	}
 
 	ok, err := path.Match(pattern, s)
 	if err != nil {
