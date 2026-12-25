@@ -97,3 +97,35 @@ func TestCall2(t *testing.T) {
 	_, err := reflects.Call2(reflect.ValueOf(emptyFn), nil)
 	assert.Err(t, err)
 }
+
+func TestSafeCall2(t *testing.T) {
+	// (val)
+	val, err := reflects.SafeCall2(reflect.ValueOf(func(s string) string { return s + "!" }), []reflect.Value{reflect.ValueOf("hi")})
+	assert.NoErr(t, err)
+	assert.Eq(t, "hi!", val.Interface())
+
+	// (val, err)
+	fn := func(fail bool) (int, error) {
+		if fail {
+			return 0, errors.New("fail")
+		}
+		return 1, nil
+	}
+	val, err = reflects.SafeCall2(reflect.ValueOf(fn), []reflect.Value{reflect.ValueOf(false)})
+	assert.NoErr(t, err)
+	assert.Eq(t, 1, val.Interface())
+	_, err = reflects.SafeCall2(reflect.ValueOf(fn), []reflect.Value{reflect.ValueOf(true)})
+	assert.ErrMsg(t, err, "fail")
+
+	// a panic is returned as an error
+	_, err = reflects.SafeCall2(reflect.ValueOf(func() int { panic("oops") }), nil)
+	assert.ErrMsg(t, err, "oops")
+
+	// unsupported signatures return an error instead of panicking
+	for _, f := range []any{func() {}, func() (int, string) { return 1, "" }, func() (int, int, error) { return 1, 2, nil }, 123} {
+		_, err = reflects.SafeCall2(reflect.ValueOf(f), nil)
+		assert.Err(t, err)
+	}
+	_, err = reflects.SafeCall2(reflect.Value{}, nil)
+	assert.Err(t, err)
+}

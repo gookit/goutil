@@ -259,6 +259,14 @@ func Call(fn reflect.Value, args []reflect.Value, opt *CallOpt) ([]reflect.Value
 //
 // from text/template/funcs.go#safeCall
 func SafeCall2(fun reflect.Value, args []reflect.Value) (val reflect.Value, err error) {
+	if fun.Kind() != reflect.Func {
+		return emptyValue, fmt.Errorf("non-func kind %s", fun.Kind())
+	}
+	if !good1or2outFunc(fun.Type()) {
+		return emptyValue, fmt.Errorf("func should return 1 value, or 2 values with the second an error; got %d",
+			fun.Type().NumOut())
+	}
+
 	ret, err := SafeCall(fun, args)
 	if err != nil {
 		return reflect.Value{}, err
