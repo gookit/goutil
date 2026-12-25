@@ -185,10 +185,10 @@ func (e *ErrorX) CallerFunc() *Func {
 //
 //	github.com/gookit/goutil/errorx_test.TestWithPrev(), errorx_test.go:34
 func (e *ErrorX) Location() string {
-	if e.stack == nil {
-		return "unknown"
+	if fc := e.CallerFunc(); fc != nil {
+		return fc.Location()
 	}
-	return e.CallerFunc().Location()
+	return "unknown"
 }
 
 /*************************************************************
