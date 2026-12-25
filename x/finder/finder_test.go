@@ -170,6 +170,29 @@ func TestFinder_find_withManyCaches(t *testing.T) {
 	}
 }
 
+func TestFinder_find_withManyScanDirs(t *testing.T) {
+	root := t.TempDir()
+	dirs := make([]string, 0, 40)
+	for i := 0; i < 40; i++ {
+		dir := filepath.Join(root, fmt.Sprintf("dir%02d", i))
+		assert.NoErr(t, os.Mkdir(dir, 0755))
+		assert.NoErr(t, os.WriteFile(filepath.Join(dir, "file.txt"), nil, 0644))
+		dirs = append(dirs, dir)
+	}
+
+	for _, coNum := range []int{1, 2} {
+		done := make(chan []string, 1)
+		go func() { done <- finder.NewFinder(dirs...).WithConcurrency(coNum).FindPaths() }()
+
+		select {
+		case paths := <-done:
+			assert.Len(t, paths, 40)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("find in %d scan dirs is blocked, concurrency: %d", len(dirs), coNum)
+		}
+	}
+}
+
 func TestFileFinder_NoDotFile(t *testing.T) {
 	f := finder.NewEmpty().
 		CacheResult().
