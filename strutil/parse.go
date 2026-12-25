@@ -267,8 +267,9 @@ func ToByteSize(sizeStr string) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	// a negative size would wrap when converted to uint64
-	if size < 0 {
+	// a negative size would wrap when converted to uint64, and NaN
+	// (which ParseFloat accepts) would slip past both checks below
+	if size < 0 || math.IsNaN(size) {
 		return 0, ErrInvalidSizeExpr
 	}
 	bytes := size * multiplier
