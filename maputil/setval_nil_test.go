@@ -92,3 +92,37 @@ func TestData_SetByPath_nilValue(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, value)
 }
+
+func TestSetByPath_nilInnerMap(t *testing.T) {
+	var nilMap map[string]any
+	var nilStrMap map[string]string
+
+	for _, tc := range []struct {
+		name  string
+		value any
+		path  string
+		want  any
+	}{
+		{"any map", nilMap, "top.name", map[string]any{"name": "x"}},
+		{"any map, deep path", nilMap, "top.sub.name", map[string]any{"sub": map[string]any{"name": "x"}}},
+		{"any map, slice index", nilMap, "top.arr[1]", map[string]any{"arr": []string{"", "x"}}},
+		{"string map", nilStrMap, "top.name", map[string]string{"name": "x"}},
+		{"in another map", map[string]any{"sub": nilStrMap}, "top.sub.name", map[string]any{"sub": map[string]string{"name": "x"}}},
+		{"map pointer", &map[string]any{"sub": nilMap}, "top.sub.name", &map[string]any{"sub": map[string]any{"name": "x"}}},
+		{"nil map pointer elem", new(map[string]any), "top.name", &map[string]any{"name": "x"}},
+		{"slice pointer", &[]map[string]any{nil}, "top.0.name", &[]map[string]any{{"name": "x"}}},
+		{"grown slice pointer", &[]map[string]any{{"a": 1}}, "top.1.name", &[]map[string]any{{"a": 1}, {"name": "x"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mp := map[string]any{"top": tc.value}
+			assert.NoErr(t, maputil.SetByPath(&mp, tc.path, "x"))
+			assert.Eq(t, tc.want, mp["top"])
+		})
+	}
+
+	t.Run("not changed on error", func(t *testing.T) {
+		mp := map[string]any{"top": nilStrMap}
+		assert.ErrMsgContains(t, maputil.SetByPath(&mp, "top.name", 1), "cannot set int value to a string map value")
+		assert.Eq(t, nilStrMap, mp["top"])
+	})
+}
