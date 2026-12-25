@@ -82,7 +82,7 @@ func BaseConvByTpl(src string, fromBase, toBase string) string {
 	var dec uint64
 	if fromBase == Base10Chars {
 		var err error
-		dec, err = strconv.ParseUint(src, 10, 0)
+		dec, err = strconv.ParseUint(src, 10, 64)
 		if err != nil {
 			basefn.Panicf("input is not a valid decimal number: %s(%v)", src, err)
 		}
