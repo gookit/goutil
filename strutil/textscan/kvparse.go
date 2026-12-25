@@ -99,7 +99,7 @@ func (m *KeyValueMatcher) Match(text string, prev Token) (Token, error) {
 		return tok, nil
 	}
 
-	if vln > 2 {
+	if vln > 1 {
 		// multi line value start
 		hasPfx := strutil.HasOnePrefix(val, []string{MultiLineValMarkD, MultiLineValMarkS})
 		if hasPfx {
