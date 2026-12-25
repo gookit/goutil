@@ -250,7 +250,7 @@ func SafeInt64(s string) int64 {
 
 // ToInt64 convert string to int, return error on fail
 func ToInt64(s string) (int64, error) {
-	return strconv.ParseInt(s, 10, 0)
+	return strconv.ParseInt(strings.TrimSpace(s), 10, 64)
 }
 
 // Int64OrDefault convert string to int, return default value on fail
@@ -269,7 +269,7 @@ func Int64Or(s string, defVal int64) int64 {
 
 // Int64OrErr convert string to int, return error on fail
 func Int64OrErr(s string) (int64, error) {
-	return strconv.ParseInt(s, 10, 0)
+	return ToInt64(s)
 }
 
 // MustInt64 convert value to int, will panic on error
@@ -277,7 +277,7 @@ func MustInt64(s string) int64 { return Int64OrPanic(s) }
 
 // Int64OrPanic convert value to int, will panic on error
 func Int64OrPanic(s string) int64 {
-	val, err := strconv.ParseInt(s, 10, 0)
+	val, err := ToInt64(s)
 	if err != nil {
 		panic(err)
 	}
@@ -299,12 +299,12 @@ func SafeUint(s string) uint64 {
 
 // ToUint convert string to uint, return error on fail. alias of UintOrErr()
 func ToUint(s string) (uint64, error) {
-	return strconv.ParseUint(s, 10, 0)
+	return strconv.ParseUint(strings.TrimSpace(s), 10, 64)
 }
 
 // UintOrErr convert string to uint, return error on fail
 func UintOrErr(s string) (uint64, error) {
-	return strconv.ParseUint(s, 10, 0)
+	return ToUint(s)
 }
 
 // MustUint convert value to uint, will panic on error. alias of UintOrPanic()
