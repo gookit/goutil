@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 /*************************************************************
@@ -63,30 +64,18 @@ func UpperWord(s string) string {
 
 // LowerFirst lower first char
 func LowerFirst(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-
-	rs := []rune(s)
-	f := rs[0]
-
-	if 'A' <= f && f <= 'Z' {
-		return string(unicode.ToLower(f)) + string(rs[1:])
+	r, size := utf8.DecodeRuneInString(s)
+	if lower := unicode.ToLower(r); lower != r {
+		return string(lower) + s[size:]
 	}
 	return s
 }
 
 // UpperFirst upper first char
 func UpperFirst(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-
-	rs := []rune(s)
-	f := rs[0]
-
-	if 'a' <= f && f <= 'z' {
-		return string(unicode.ToUpper(f)) + string(rs[1:])
+	r, size := utf8.DecodeRuneInString(s)
+	if upper := unicode.ToUpper(r); upper != r {
+		return string(upper) + s[size:]
 	}
 	return s
 }

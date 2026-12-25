@@ -28,6 +28,11 @@ func TestUpperFirst(t *testing.T) {
 		{"", ""},
 		{"ab", "Ab"},
 		{"Ab", "Ab"},
+		{"привет", "Привет"},
+		{"école", "École"},
+		{"κόσμος", "Κόσμος"},
+		{"élAn", "ÉlAn"},
+		{"ǅungla", "Ǆungla"},
 		{"中文 support", "中文 support"},
 		{"support 中文", "Support 中文"},
 	}
@@ -46,6 +51,11 @@ func TestLowerFirst(t *testing.T) {
 		{"", ""},
 		{"Ab", "ab"},
 		{"ab", "ab"},
+		{"Привет", "привет"},
+		{"École", "école"},
+		{"Κόσμος", "κόσμος"},
+		{"ÉlAn", "élAn"},
+		{"ǅungla", "ǆungla"},
 		{"中文 support", "中文 support"},
 		{"Support 中文", "support 中文"},
 	}
