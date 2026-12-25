@@ -171,6 +171,10 @@ func MakeByPath(path string, val any) (mp map[string]any) {
 //	}
 func MakeByKeys(keys []string, val any) (mp map[string]any) {
 	size := len(keys)
+	// no key to put the value under: an empty map, not an index out of range
+	if size == 0 {
+		return map[string]any{}
+	}
 	// copy the keys, they are changed below and belong to the caller
 	keys = append([]string(nil), keys...)
 
