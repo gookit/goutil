@@ -45,7 +45,7 @@ func ShellQuote(a string) string {
 		quote = '"'
 	} else if strings.ContainsAny(a, " \t") {
 		quote = '"'
-	} else if strings.ContainsAny(a, "$`;&|<>()\n\r\\*?~#{}[]!") {
+	} else if strings.ContainsAny(a, shellMeta) {
 		// A shell metacharacter needs no space to act: a bare $HOME
 		// expands, a;b runs two commands, *.go globs. Single quotes
 		// keep every one of them literal.
@@ -72,6 +72,10 @@ func ShellQuote(a string) string {
 	return fmt.Sprintf("%c%s%c", quote, a, quote)
 }
 
+// shellMeta holds the characters a shell acts on even without a space:
+// $HOME expands, a;b runs two commands, *.go globs.
+const shellMeta = "$`;&|<>()\n\r\\*?~#{}[]!"
+
 func checkNeedQuote(a string, pos int, char byte) bool {
 	// end with char. eg: "
 	lastIsQ := a[len(a)-1] == char
@@ -79,13 +83,15 @@ func checkNeedQuote(a string, pos int, char byte) bool {
 	// start with char. eg: "
 	if pos == 0 {
 		if lastIsQ {
-			return false
+			// eg: `"a";id;"b"` is more than one quoted part, and the
+			// part between them is bare shell syntax
+			return strings.Count(a, string(char)) > 2
 		}
 
 		if pos1 := strings.IndexByte(a[pos+1:], char); pos1 > -1 {
 			// eg: `"one two" three four`
 			lastS := a[pos1+pos+1:]
-			if !strings.ContainsRune(lastS, ' ') {
+			if !strings.ContainsAny(lastS, " "+shellMeta) {
 				return false
 			}
 		}
@@ -93,7 +99,7 @@ func checkNeedQuote(a string, pos int, char byte) bool {
 		startS := a[:pos]
 
 		// eg: `--one="two three"`
-		if lastIsQ && strings.IndexByte(startS, ' ') == -1 {
+		if lastIsQ && !strings.ContainsAny(startS, " "+shellMeta) {
 			return false
 		}
 	}
