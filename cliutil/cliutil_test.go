@@ -166,4 +166,10 @@ func TestShellQuote(t *testing.T) {
 func TestOutputLines(t *testing.T) {
 	assert.Empty(t, cliutil.OutputLines("\n"))
 	assert.Eq(t, []string{"a", "b"}, cliutil.OutputLines("a\nb"))
+
+	t.Run("windows line endings", func(t *testing.T) {
+		assert.Eq(t, []string{"a", "b"}, cliutil.OutputLines("a\r\nb\r\n"))
+		assert.Eq(t, []string{"a", "", "b"}, cliutil.OutputLines("a\r\n\r\nb"))
+		assert.Empty(t, cliutil.OutputLines("\r\n"))
+	})
 }
