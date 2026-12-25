@@ -187,7 +187,7 @@ func (p *TagParser) Info(field, tag string) (maputil.SMap, error) {
 func ParseTagValueDefault(field, tagVal string) (mp maputil.SMap, err error) {
 	ss := strutil.SplitTrimmed(tagVal, ",")
 	ln := len(ss)
-	if ln == 0 || tagVal == "," {
+	if ln == 0 {
 		return maputil.SMap{"name": field}, nil
 	}
 
@@ -201,10 +201,16 @@ func ParseTagValueDefault(field, tagVal string) (mp maputil.SMap, err error) {
 	}
 
 	// ln > 1
-	mp["name"] = ss[0]
+	name := ss[0]
+	if name == "" {
+		name = field
+	}
+	mp["name"] = name
 	// other settings: omitempty, string
 	for _, key := range ss[1:] {
-		mp[key] = "true"
+		if key != "" {
+			mp[key] = "true"
+		}
 	}
 	return
 }
