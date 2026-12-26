@@ -120,6 +120,10 @@ func TestContains(t *testing.T) {
 	tests1 := map[any]any{
 		2:   []int{1, 3},
 		"a": []string{"b", "c"},
+		// strings are compared case-sensitively in every kind of list
+		"go":   []string{"Go"},
+		"php":  [2]string{"PHP", "Go"},
+		"java": []any{"Java", 1},
 	}
 
 	for val, list := range tests1 {

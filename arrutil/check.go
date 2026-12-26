@@ -2,7 +2,6 @@ package arrutil
 
 import (
 	"reflect"
-	"strings"
 
 	"github.com/gookit/goutil/comdef"
 	"github.com/gookit/goutil/mathutil"
@@ -62,7 +61,7 @@ func Contains(arr, val any) bool {
 		rv := reflect.ValueOf(arr)
 		if rv.Kind() == reflect.Slice || rv.Kind() == reflect.Array {
 			for i := 0; i < rv.Len(); i++ {
-				if v, ok := rv.Index(i).Interface().(string); ok && strings.EqualFold(v, strVal) {
+				if v, ok := rv.Index(i).Interface().(string); ok && v == strVal {
 					return true
 				}
 			}
