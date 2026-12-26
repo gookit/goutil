@@ -63,6 +63,27 @@ func TestKeyValueMatcher_Match(t *testing.T) {
 	assert.Eq(t, "// comments at end", val.Comment())
 }
 
+func TestKeyValueMatcher_quotedValue(t *testing.T) {
+	for _, disable := range []bool{false, true} {
+		kv := &textscan.KeyValueMatcher{DisableMultiLine: disable}
+		for line, want := range map[string]string{
+			`key = ""`:  "",
+			`key = ''`:  "",
+			`key = "a"`: "a",
+			`key = "`:   `"`,
+			`key = "'`:  `"'`,
+			`key = ab`:  "ab",
+			`key =`:     "",
+		} {
+			tok, err := kv.Match(line, nil)
+			assert.NoErr(t, err)
+			val := tok.(*textscan.ValueToken)
+			assert.Eq(t, want, val.Value(), line)
+			assert.False(t, val.HasMore())
+		}
+	}
+}
+
 func TestKeyValueMatcher_KeyCheckFn(t *testing.T) {
 	kv := &textscan.KeyValueMatcher{}
 	kv.KeyCheckFn = func(key string) error {
