@@ -200,6 +200,39 @@ func TestSetValues_useDefaultTag(t *testing.T) {
 	assert.Eq(t, "shanghai", u.City)
 }
 
+func TestSetValues_defaultsWithEmptyData(t *testing.T) {
+	type Server struct {
+		Host string `json:"host" default:"localhost"`
+		Port int    `json:"port" default:"8080"`
+	}
+	type Config struct {
+		Name   string `json:"name" default:"app"`
+		Server Server `json:"server"`
+	}
+
+	for _, data := range []map[string]any{nil, {}} {
+		c := &Config{}
+		assert.NoErr(t, structs.SetValues(c, data, structs.WithParseDefault))
+		assert.Eq(t, "app", c.Name)
+
+		// existing values are kept
+		c = &Config{Name: "custom"}
+		assert.NoErr(t, structs.SetValues(c, data, structs.WithParseDefault))
+		assert.Eq(t, "custom", c.Name)
+
+		// no defaults without the option
+		c = &Config{}
+		assert.NoErr(t, structs.SetValues(c, data))
+		assert.Eq(t, &Config{}, c)
+	}
+
+	// empty data for a sub-struct
+	c := &Config{}
+	data := map[string]any{"server": map[string]any{}}
+	assert.NoErr(t, structs.SetValues(c, data, structs.WithParseDefault))
+	assert.Eq(t, Server{Host: "localhost", Port: 8080}, c.Server)
+}
+
 func TestSetValues_missingValue(t *testing.T) {
 	type Address struct {
 		City string `json:"city"`

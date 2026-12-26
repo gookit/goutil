@@ -104,7 +104,8 @@ func SetValues(ptr any, data map[string]any, optFns ...SetOptFunc) error {
 }
 
 func setValues(rv reflect.Value, data map[string]any, opt *SetOptions, envPrefix string) error {
-	if len(data) == 0 {
+	// without data, there may still be default values to set
+	if len(data) == 0 && !opt.ParseDefault {
 		return nil
 	}
 
