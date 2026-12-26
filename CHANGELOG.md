@@ -14,6 +14,9 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`textscan.TextScanner`** ended the scan without an error when a line was longer than 64 KB or the
+  reader failed, so the rest of the input was missing silently. `Err()`, `Each` and
+  `Parser.ParseFrom` return the read error with its line number now.
 - **`strutil.NewReplacer`** ranged over the map, so when one key was the start of another (`user` and
   `username`) the replacement changed between calls. The keys are sorted longest first now, so
   `Replaces("user username", {"user": "U", "username": "N"})` always gives `"U N"`

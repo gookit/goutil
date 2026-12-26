@@ -169,6 +169,11 @@ func (s *TextScanner) ScanNext() (ok bool, text string) {
 		s.line++
 		return true, s.in.Text()
 	}
+
+	// stopped by a read error or a too long line, not by the end of the input.
+	if err := s.in.Err(); err != nil && s.err == nil {
+		s.err = fmt.Errorf("read line %d: %w", s.line+1, err)
+	}
 	return
 }
 
