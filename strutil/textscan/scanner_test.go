@@ -1,8 +1,13 @@
 package textscan_test
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
+	"io"
+	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/gookit/goutil/dump"
 	"github.com/gookit/goutil/strutil/textscan"
@@ -81,4 +86,33 @@ line string
 	assert.NoErr(t, err)
 	assert.NotEmpty(t, data)
 	assert.ContainsKeys(t, data, []string{"age", "name", "desc"})
+}
+
+func TestTextScanner_readError(t *testing.T) {
+	newScanner := func(in any) *textscan.TextScanner {
+		ts := textscan.NewScanner(in)
+		ts.AddMatchers(&textscan.CommentsMatcher{}, &textscan.KeyValueMatcher{})
+		return ts
+	}
+
+	t.Run("too long line", func(t *testing.T) {
+		n := 0
+		ts := newScanner("a = 1\nb = " + strings.Repeat("x", bufio.MaxScanTokenSize) + "\nc = 3")
+		err := ts.Each(func(tok textscan.Token) { n++ })
+		assert.Eq(t, 1, n)
+		assert.True(t, errors.Is(err, bufio.ErrTooLong))
+		assert.ErrMsg(t, err, "read line 2: bufio.Scanner: token too long")
+	})
+
+	t.Run("reader error", func(t *testing.T) {
+		ts := newScanner(io.MultiReader(strings.NewReader("a = 1\n\n"), iotest.ErrReader(io.ErrUnexpectedEOF)))
+		assert.True(t, ts.Scan())
+		assert.False(t, ts.Scan())
+		assert.True(t, errors.Is(ts.Err(), io.ErrUnexpectedEOF))
+	})
+
+	t.Run("end of input", func(t *testing.T) {
+		ts := newScanner("a = 1\n")
+		assert.NoErr(t, ts.Each(func(tok textscan.Token) {}))
+	})
 }
