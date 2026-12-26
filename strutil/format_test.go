@@ -183,6 +183,15 @@ func TestReplaces(t *testing.T) {
 	}))
 }
 
+func TestReplaces_overlappingKeys(t *testing.T) {
+	pairs := map[string]string{"user": "U", "username": "N", "": "-"}
+	// the map order is random, so check it more than once
+	for i := 0; i < 50; i++ {
+		assert.Eq(t, "U N", strutil.Replaces("user username", map[string]string{"user": "U", "username": "N"}))
+		assert.Eq(t, "N-", strutil.Replaces("username", pairs))
+	}
+}
+
 func TestNewReplacerEmptyKey(t *testing.T) {
 	pairs := map[string]string{"": ":"}
 	replacer := strutil.NewReplacer(pairs)

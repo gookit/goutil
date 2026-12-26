@@ -3,6 +3,7 @@ package strutil
 import (
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -248,11 +249,18 @@ func ReplaceVars(s string, vars map[string]string) string {
 	return NewReplacer(pairs).Replace(s)
 }
 
-// NewReplacer instance
+// NewReplacer instance. If more than one old string matches at a position, the longest one is used.
 func NewReplacer(pairs map[string]string) *strings.Replacer {
+	olds := make([]string, 0, len(pairs))
+	for old := range pairs {
+		olds = append(olds, old)
+	}
+	// strings.Replacer uses the first match in argument order.
+	sort.Slice(olds, func(i, j int) bool { return len(olds[i]) > len(olds[j]) })
+
 	ss := make([]string, 0, len(pairs)*2)
-	for old, newVal := range pairs {
-		ss = append(ss, old, newVal)
+	for _, old := range olds {
+		ss = append(ss, old, pairs[old])
 	}
 	return strings.NewReplacer(ss...)
 }
