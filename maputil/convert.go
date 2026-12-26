@@ -167,10 +167,21 @@ func TryAnyMap(mp any) (map[string]any, error) {
 }
 
 // HTTPQueryString convert map[string]any data to http query string.
+//
+// Keys are sorted, so the same map always gives the same string, like
+// ToString and StrMapToText in this package. A map range is in random
+// order, so without sorting the output changed between calls, which
+// breaks callers that compare, cache or sign the query string.
 func HTTPQueryString(data map[string]any) string {
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
 	ss := make([]string, 0, len(data))
-	for k, v := range data {
-		ss = append(ss, k+"="+strutil.QuietString(v))
+	for _, k := range keys {
+		ss = append(ss, k+"="+strutil.QuietString(data[k]))
 	}
 
 	return strings.Join(ss, "&")
