@@ -14,6 +14,23 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`strutil.NewReplacer`** ranged over the map, so when one key was the start of another (`user` and
+  `username`) the replacement changed between calls. The keys are sorted longest first now, so
+  `Replaces("user username", {"user": "U", "username": "N"})` always gives `"U N"`
+  ([#457](https://github.com/gookit/goutil/pull/457)).
+- **`textscan.Parser`** never parsed anything: `ParseFrom` did not pass the matchers added with
+  `AddMatchers` to the scanner and always returned nil. The matchers are passed and the scan error
+  is returned now; a new scanner starts on each parse, so the line number starts at 1 and an error
+  does not stick. Callers that got nil from a failed parse now get the error
+  ([#456](https://github.com/gookit/goutil/pull/456)).
+- **`comfunc.ParseEnvLines`** ended a quoted value at the first quote, even an escaped one, so
+  `KEY="a \" # x" # comment` parsed as `a \`. The closing quote now skips backslash-escaped bytes
+  and is accepted when only whitespace or an inline `#` comment follows; the value is kept as
+  written ([#455](https://github.com/gookit/goutil/pull/455)).
+- **`textscan.KeyValueMatcher`** only removed the quotes from values of three or more characters,
+  so an empty quoted value kept them (`DB_PASSWORD=""` in a `.env` file set the variable to two
+  quote characters). Values of two characters are checked too now; a value of exactly two quote
+  characters written by `ini` reads back as empty ([#454](https://github.com/gookit/goutil/pull/454)).
 - **`structs.Data`** guarded `SetData` with the read lock and left `Merge`, `ResetData`, `DataLen`
   and `String` unlocked, so concurrent use reported data races and `Merge` next to `Get` could crash
   with "concurrent map read and map write". `SetData`/`Merge`/`ResetData` take the write lock and
