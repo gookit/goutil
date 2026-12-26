@@ -8,13 +8,13 @@ type L2StrMap map[string]map[string]string
 // Load data, merge new data to old
 func (m L2StrMap) Load(mp map[string]map[string]string) {
 	for k, v := range mp {
-		if oldV, ok := m[k]; ok {
-			for k1, v1 := range v {
-				oldV[k1] = v1
-			}
+		oldV := m[k]
+		if oldV == nil {
+			oldV = make(map[string]string, len(v))
 			m[k] = oldV
-		} else {
-			m[k] = v
+		}
+		for k1, v1 := range v {
+			oldV[k1] = v1
 		}
 	}
 }
