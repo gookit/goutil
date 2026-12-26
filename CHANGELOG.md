@@ -14,6 +14,67 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`structs.Data`** guarded `SetData` with the read lock and left `Merge`, `ResetData`, `DataLen`
+  and `String` unlocked, so concurrent use reported data races and `Merge` next to `Get` could crash
+  with "concurrent map read and map write". `SetData`/`Merge`/`ResetData` take the write lock and
+  `DataLen`/`String` the read lock now when locking is enabled
+  ([#453](https://github.com/gookit/goutil/pull/453)).
+- **`strutil.B64Decode`/`B64DecodeBytes`/`B32Decode`** used the unpadded encodings, so input from a
+  standard encoder with `=` padding decoded to an empty or cut-off string. Trailing `=` is trimmed
+  before decoding now; unpadded input decodes as before
+  ([#452](https://github.com/gookit/goutil/pull/452)).
+- **`strutil.DateSNv3`** built its option cache key without a separator (`"%d%d"`), so `dateLen=1,
+  base=16` and `dateLen=11, base=6` shared the cached options and the second call used the first
+  call's settings. The key has a separator now
+  ([#451](https://github.com/gookit/goutil/pull/451)).
+- **`strutil.ToInt64`/`ToUint`** (and `Int64OrErr`, `Int64OrPanic`, `UintOrErr`) did not trim spaces
+  and parsed with `bitSize` 0, so `" 12 "` failed while `ToInt` accepted it, and on a 32-bit platform
+  `ToInt64("3000000000")` reported "value out of range". Input is trimmed and parsed at 64 bits now
+  ([#450](https://github.com/gookit/goutil/pull/450)).
+- **`errorx.ErrorM.Error`** ranged over the map, so the lines of the message came out in a different
+  order on each call. The names are sorted now
+  ([#449](https://github.com/gookit/goutil/pull/449)).
+- **`maputil.MergeL2StrMap`** reused the inner maps of its arguments and merged later arguments into
+  them, so the first input and the result were modified together. Every inner map of the result is
+  a new map now (a nil inner map is still replaced by later values)
+  ([#448](https://github.com/gookit/goutil/pull/448)).
+- **`maputil.L2StrMap.Load`** panicked with "assignment to entry in nil map" when the receiver held a
+  nil inner map, and stored the caller's inner map for a new key so later loads wrote into data the
+  caller passed earlier. It creates a missing/nil inner map and copies the entries into it now
+  ([#447](https://github.com/gookit/goutil/pull/447)).
+- **`strutil.UpperWord`** treated an apostrophe as the end of a word, so `"it's a test"` became
+  `"It'S A Test"`. An apostrophe between two letters stays part of the word now, while an apostrophe
+  that opens or closes a quote still starts a new word
+  ([#446](https://github.com/gookit/goutil/pull/446)).
+- **`mathutil.Expand`** did not trim items like `Range` does, so `"1, 3-5"` failed in `Expand` and
+  worked in `Range`. Items and the range bounds are trimmed and blank items skipped now, as in `Range`
+  ([#445](https://github.com/gookit/goutil/pull/445)).
+- **`strutil.NumVersion`** kept a dot that follows the version, so a version at the end of a
+  sentence came back with the full stop attached (`"1.2.3."`). The match has to end on a digit now
+  ([#444](https://github.com/gookit/goutil/pull/444)).
+- **`mathutil.ToUint`/`ToUint64`** converted out-of-range floats (`math.NaN()`, `math.Inf(1)`,
+  `math.Pow(2, 64)`) without an error, silently producing a meaningless value. Float inputs are
+  checked with `floatOverflowsUint64` (2^32 for `uint` on 32-bit) and return an overflow error now
+  ([#443](https://github.com/gookit/goutil/pull/443)).
+- **`cliutil.ShellQuote`** (`cmdline.Quote`) left arguments whose metacharacters sat outside a quoted
+  part as they were: `"a";id`, `"a"$HOME`, `id;x="a"` were split or expanded by the shell.
+  `checkNeedQuote` scans the shell metacharacters outside the quotes now, so these are quoted as a
+  whole ([#442](https://github.com/gookit/goutil/pull/442)).
+- **`errorx.ErrorX.Location`** dereferenced a nil `CallerFunc()` and panicked when the stack was
+  empty (`TraceDepth(0)` or a `SkipDepth` deeper than the stack). It returns `"unknown"` now
+  ([#441](https://github.com/gookit/goutil/pull/441)).
+- **`arrutil.Contains`** compared strings case-insensitively for arrays and `[]any` (`EqualFold`)
+  while a `[]string` compared with `==`, so `Contains([]string{"Go"}, "go")` was false but
+  `Contains([1]string{"Go"}, "go")` was true. Arrays and `[]any` compare exactly now, which is a
+  behaviour change for callers that relied on the case being ignored
+  ([#440](https://github.com/gookit/goutil/pull/440)).
+- **`maputil.HTTPQueryString`** ranged over the map, so the same map gave a different query string
+  between calls. The keys are sorted now, like `ToString` and `StrMapToText`
+  ([#439](https://github.com/gookit/goutil/pull/439)).
+- **`strutil.ToTime`/`ToTimeIn`** picked the layout by the text length only, so a supported layout
+  whose text length varies parsed one value and failed the next (`10:04PM`, `CEST` zone names,
+  `+02:00` offsets, 2-digit fractional seconds). The layouts with a variable length are tried after
+  the length lookup ([#438](https://github.com/gookit/goutil/pull/438)).
 - **`mathutil.ToInt`** checked only the upper bound (`MaxInt32`) for `int64`, `time.Duration` and
   `Int64able` inputs, so a value below `math.MinInt32` (`int64(math.MinInt32 - 1)`,
   `json.Number("-2147483649")`) converted silently and wrapped on 32-bit builds. The lower bound is
