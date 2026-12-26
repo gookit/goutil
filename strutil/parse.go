@@ -53,6 +53,20 @@ var layoutMap = map[int][]string{
 	35: {time.RFC3339Nano},
 }
 
+// common layouts whose text can have different lengths. They are tried after layoutMap.
+//
+// The length depends on the hour(3:04PM, 10:04PM), the weekday name, the zone(UTC, CEST, Z, +02:00)
+// or the number of fractional second digits.
+var varLenLayouts = []string{
+	"2006-01-02 15:04:05",
+	"2006-01-02 15:04:05Z07:00",
+	time.Kitchen,
+	time.RFC822,
+	time.RFC850,
+	time.RFC1123,
+	time.UnixDate,
+}
+
 // ToTime convert date string to time.Time
 //
 // NOTE: always use local timezone.
@@ -83,11 +97,6 @@ func ToTimeIn(s string, loc *time.Location, layouts ...string) (t time.Time, err
 		}
 	}
 	strLn := len(s)
-	maybeLayouts, ok := layoutMap[strLn]
-	if !ok {
-		err = ErrInvalidParam
-		return
-	}
 
 	var hasAlphaT bool
 	if pos := strings.IndexByte(s, 'T'); pos > 0 && pos < 12 {
@@ -95,7 +104,7 @@ func ToTimeIn(s string, loc *time.Location, layouts ...string) (t time.Time, err
 	}
 
 	hasSlashR := strings.IndexByte(s, '/') > 0
-	for _, layout := range maybeLayouts {
+	tryLayout := func(layout string) (time.Time, error) {
 		// date string has "T". eg: "2006-01-02T15:04:05"
 		if hasAlphaT {
 			layout = strings.Replace(layout, " ", "T", 1)
@@ -108,14 +117,21 @@ func ToTimeIn(s string, loc *time.Location, layouts ...string) (t time.Time, err
 		if strLn > 10 && s[10] != ' ' && len(layout) > 10 && layout[10] == ' ' {
 			layout = layout[:10] + string(s[10]) + layout[11:]
 		}
+		return time.ParseInLocation(layout, s, loc)
+	}
 
-		t, err = time.ParseInLocation(layout, s, loc)
-		if err == nil {
+	err = ErrInvalidParam
+	for _, layout := range layoutMap[strLn] {
+		if t, err = tryLayout(layout); err == nil {
 			return
 		}
 	}
 
-	// t, err = time.ParseInLocation(layout, s, loc)
+	for _, layout := range varLenLayouts {
+		if t1, err1 := tryLayout(layout); err1 == nil {
+			return t1, nil
+		}
+	}
 	return
 }
 
