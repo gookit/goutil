@@ -2,6 +2,7 @@ package errorx
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -85,11 +86,17 @@ type ErrMap = ErrorM
 
 // Error string
 func (e ErrorM) Error() string {
+	names := make([]string, 0, len(e))
+	for name := range e {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
 	var sb strings.Builder
-	for name, err := range e {
+	for _, name := range names {
 		sb.WriteString(name)
 		sb.WriteByte(':')
-		sb.WriteString(err.Error())
+		sb.WriteString(e[name].Error())
 		sb.WriteByte('\n')
 	}
 	return sb.String()
