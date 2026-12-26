@@ -47,19 +47,30 @@ func UpperWord(s string) string {
 	}
 
 	inWord := false
-	buf := make([]rune, 0, len(s))
-	for _, r := range s {
+	rs := []rune(s)
+	buf := make([]rune, 0, len(rs))
+	for i, r := range rs {
 		if !inWord && unicode.IsLower(r) {
 			r = unicode.ToUpper(r)
 		}
+
+		// an apostrophe between two letters is part of the word. eg: it's, don't
+		if inWord && (r == '\'' || r == '’') && i+1 < len(rs) && isWordLetter(rs[i+1]) {
+			buf = append(buf, r)
+			continue
+		}
 		// a combining mark belongs to the rune before it
 		if !unicode.IsMark(r) {
-			inWord = unicode.IsLower(r) || unicode.IsUpper(r) || unicode.IsTitle(r)
+			inWord = isWordLetter(r)
 		}
 		buf = append(buf, r)
 	}
 
 	return string(buf)
+}
+
+func isWordLetter(r rune) bool {
+	return unicode.IsLower(r) || unicode.IsUpper(r) || unicode.IsTitle(r)
 }
 
 // LowerFirst lower first char
