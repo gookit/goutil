@@ -41,10 +41,9 @@ func (p *Parser) ParseText(text string) error {
 
 // ParseFrom input reader
 func (p *Parser) ParseFrom(r io.Reader) error {
+	// use a new scanner on each parse, so the line number and error start fresh.
 	ts := NewScanner(r)
+	ts.AddMatchers(p.ts.matchers...)
 
-	for ts.Scan() {
-		p.Func(ts.Token())
-	}
-	return nil
+	return ts.Each(p.Func)
 }
