@@ -114,8 +114,8 @@ func splitKvBySepPos(line string, sepPos, sepLen int, rmInlineComments bool) (ke
 	// quoted value followed by an inline comment: KEY="a #1" # comment.
 	// a ' #' inside the quotes is part of the value.
 	if rmInlineComments && len(val) >= 2 && (val[0] == '"' || val[0] == '\'') {
-		if end := strings.IndexByte(val[1:], val[0]) + 1; end > 0 {
-			if rest := strings.TrimSpace(val[end+1:]); rest != "" && rest[0] == '#' {
+		if end := closingQuoteIndex(val); end > 0 {
+			if rest := strings.TrimSpace(val[end+1:]); rest == "" || rest[0] == '#' {
 				return key, val[1:end]
 			}
 		}
@@ -152,4 +152,21 @@ func splitKvBySepPos(line string, sepPos, sepLen int, rmInlineComments bool) (ke
 	}
 
 	return
+}
+
+// closingQuoteIndex returns the index of the quote closing the quoted
+// value at the start of val, or -1 if there is none. A quote escaped
+// with a backslash (eg: "a \" b") is part of the value, not the end.
+func closingQuoteIndex(val string) int {
+	quote := val[0]
+	for i := 1; i < len(val); i++ {
+		if val[i] == '\\' {
+			i++ // skip the escaped byte
+			continue
+		}
+		if val[i] == quote {
+			return i
+		}
+	}
+	return -1
 }
