@@ -57,6 +57,10 @@ func (a *FlagArg) check() error {
 		return errorx.Rawf("cflag: arg#%d name cannot be empty", a.Index)
 	}
 
+	// Value is not set on args from NewArg() or a struct literal
+	if a.Value == nil {
+		a.Value = structs.NewValue(nil)
+	}
 	if a.Required && a.V != nil {
 		return errorx.Rawf("cflag: cannot set default value for 'required' arg: %s", a.Name)
 	}
