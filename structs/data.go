@@ -62,23 +62,35 @@ func (d *Data) SetData(data map[string]any) {
 		return
 	}
 
-	d.RLock()
+	d.Lock()
 	d.data = data
-	d.RUnlock()
+	d.Unlock()
 }
 
 // DataLen of data
 func (d *Data) DataLen() int {
+	if d.lock {
+		d.RLock()
+		defer d.RUnlock()
+	}
 	return len(d.data)
 }
 
 // ResetData all data
 func (d *Data) ResetData() {
+	if d.lock {
+		d.Lock()
+		defer d.Unlock()
+	}
 	d.data = make(map[string]any)
 }
 
 // Merge load new data
 func (d *Data) Merge(mp map[string]any) {
+	if d.lock {
+		d.Lock()
+		defer d.Unlock()
+	}
 	d.data = maputil.SimpleMerge(mp, d.data)
 }
 
@@ -145,6 +157,10 @@ func (d *Data) BoolVal(key string) bool {
 
 // String format data
 func (d *Data) String() string {
+	if d.lock {
+		d.RLock()
+		defer d.RUnlock()
+	}
 	return maputil.ToString(d.data)
 }
 
