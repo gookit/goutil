@@ -274,7 +274,7 @@ var (
 //   - prefix=P, dateLen=4, extBase=62, return: P2025aZl8N0y58M7 len: 16
 func DateSNv3(prefix string, dateLen int, extBase ...int) string {
 	baseVal := basefn.FirstOr(extBase, 36)
-	cacheKey := fmt.Sprintf("%d%d", dateLen, baseVal)
+	cacheKey := fmt.Sprintf("%d_%d", dateLen, baseVal)
 
 	dsoMutex.RLock()
 	dso, ok := dsoMap[cacheKey]
