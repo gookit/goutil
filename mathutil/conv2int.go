@@ -482,10 +482,36 @@ func ToUintWith(in any, optFns ...ConvOptionFn[uint]) (uVal uint, err error) {
 }
 
 // signedToUnsigned converts a signed integer or float to an unsigned type,
-// returning an error for negative values instead of wrapping around.
+// returning an error for negative values instead of wrapping around. Float
+// values that do not fit (NaN, +Inf, or above the unsigned range) are also
+// reported, as in ToInt and ToInt64: converting them directly would silently
+// produce an implementation-defined result.
 func signedToUnsigned[T uint | uint64, S ~int | ~int8 | ~int16 | ~int32 | ~int64 | ~float32 | ~float64](v S) (T, error) {
 	if v < 0 {
 		return 0, fmt.Errorf("value is negative, cannot convert to unsigned. input: %v", v)
+	}
+
+	var fVal float64
+	isFloat := true
+	switch fv := any(v).(type) {
+	case float32:
+		fVal = float64(fv)
+	case float64:
+		fVal = fv
+	default:
+		isFloat = false
+	}
+	if isFloat {
+		var zero T
+		_, isUint := any(zero).(uint)
+		overflow := floatOverflowsUint64(fVal)
+		if isUint && strconv.IntSize == 32 {
+			// a uint on a 32-bit platform overflows earlier than a uint64
+			overflow = math.IsNaN(fVal) || fVal >= 1<<32
+		}
+		if overflow {
+			return 0, fmt.Errorf("value overflow unsigned integer. input: %v", v)
+		}
 	}
 	return T(v), nil
 }

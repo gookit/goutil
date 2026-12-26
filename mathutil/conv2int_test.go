@@ -472,3 +472,33 @@ func TestToInt64FloatOverflow(t *testing.T) {
 	is.NoErr(err)
 	is.Eq(int64(math.MinInt64), i64Val)
 }
+
+func TestToUintFloatOverflow(t *testing.T) {
+	is := assert.New(t)
+
+	// values that do not fit are reported instead of wrapping, as in ToInt
+	for _, in := range []any{
+		math.Pow(2, 64), // the first float64 above math.MaxUint64
+		math.NaN(),
+		math.Inf(1),
+		float32(1e20),
+	} {
+		u64Val, err := mathutil.ToUint64(in)
+		is.Err(err, "input: %v", in)
+		is.Eq(uint64(0), u64Val)
+
+		uVal, err := mathutil.ToUint(in)
+		is.Err(err, "input: %v", in)
+		is.Eq(uint(0), uVal)
+	}
+
+	// values inside the range still convert, dropping the fraction
+	u64Val, err := mathutil.ToUint64(2.9)
+	is.NoErr(err)
+	is.Eq(uint64(2), u64Val)
+
+	// the largest float64 below 2^64 still fits in a uint64
+	u64Val, err = mathutil.ToUint64(math.Pow(2, 64) - 2048)
+	is.NoErr(err)
+	is.Eq(uint64(18446744073709549568), u64Val)
+}
