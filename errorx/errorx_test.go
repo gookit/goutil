@@ -271,6 +271,20 @@ func TestWithOptions(t *testing.T) {
 	assert.StrContains(t, s, "TestWithOptions")
 }
 
+func TestErrorX_Location_emptyStack(t *testing.T) {
+	t.Run("zero trace depth", func(t *testing.T) {
+		ex := errorx.MustEX(errorx.WithOptions("err msg", errorx.TraceDepth(0)))
+		assert.Nil(t, ex.CallerFunc())
+		assert.Eq(t, "unknown", ex.Location())
+	})
+
+	t.Run("skip past the whole stack", func(t *testing.T) {
+		ex := errorx.MustEX(errorx.WithOptions("err msg", errorx.SkipDepth(100)))
+		assert.Nil(t, ex.CallerFunc())
+		assert.Eq(t, "unknown", ex.Location())
+	})
+}
+
 func TestErrorX_Format(t *testing.T) {
 	err := errorx.New("first error message")
 	err = errorx.Wrap(err, "second error message")
