@@ -12,7 +12,7 @@ import (
 	"github.com/gookit/goutil/byteutil"
 )
 
-var regNumVersion = regexp.MustCompile(`[0-9][\d.]+([_-]\d+)?`)
+var regNumVersion = regexp.MustCompile(`[0-9][\d.]*\d([_-]\d+)?`)
 
 // NumVersion parse input string, get valid number version. eg: go-1.22.3 -> 1.22.3
 func NumVersion(s string) string {
