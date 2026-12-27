@@ -12,6 +12,7 @@ import (
 	"github.com/gookit/goutil/arrutil"
 	"github.com/gookit/goutil/cliutil/cmdline"
 	"github.com/gookit/goutil/internal/comfunc"
+	"github.com/gookit/goutil/maputil"
 )
 
 // Cmd struct
@@ -338,8 +339,18 @@ func (c *Cmd) RawLine() string {
 }
 
 // Copy new instance from current command, with new args.
+//
+// NOTE: should be called before the current command is run.
 func (c *Cmd) Copy(args ...string) *Cmd {
 	nc := *c
+
+	// copy the exec.Cmd and what can be changed by the config methods, so that
+	// the new instance does not change the current command.
+	ec := *c.Cmd
+	ec.Env = arrutil.Clip(ec.Env)
+	nc.Cmd = &ec
+	nc.Vars = make(map[string]string, len(c.Vars))
+	maputil.Copy(nc.Vars, c.Vars)
 
 	// copy bin name.
 	if len(c.Args) > 0 {
