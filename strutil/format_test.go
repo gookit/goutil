@@ -135,6 +135,23 @@ func TestSnakeCase(t *testing.T) {
 	is.Eq("range price", strutil.SnakeCase("rangePrice", " "))
 }
 
+func TestSnakeCaseSeparator(t *testing.T) {
+	for _, tt := range []struct {
+		input, sep, want string
+	}{
+		{"User::Name", "::", "user::name"},
+		{"-userName", "->", "-user->name"},
+		{"::::UserName", "::", "user::name"},
+		{"中文·→Name", "·→", "中文·→name"},
+		{"__UserID", "_", "user_id"},
+		{"UserID", "", "userid"},
+	} {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Eq(t, tt.want, strutil.SnakeCase(tt.input, tt.sep))
+		})
+	}
+}
+
 func TestCamelCase(t *testing.T) {
 	is := assert.New(t)
 	tests := map[string]string{
