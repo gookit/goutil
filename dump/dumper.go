@@ -449,7 +449,7 @@ func (d *Dumper) print(v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprint(d.Output, v...)
 	} else {
-		ccolor.Fprint(d.Output, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprint(v...))
 	}
 }
 
@@ -461,7 +461,7 @@ func (d *Dumper) printf(f string, v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprintf(d.Output, f, v...)
 	} else {
-		ccolor.Fprintf(d.Output, f, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprintf(f, v...))
 	}
 }
 
@@ -473,7 +473,7 @@ func (d *Dumper) write(indent bool, v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprint(d.Output, v...)
 	} else {
-		ccolor.Fprint(d.Output, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprint(v...))
 	}
 }
 
