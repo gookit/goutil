@@ -298,11 +298,16 @@ func Unzip(archive, targetDir string) (err error) {
 	}
 
 	for _, file := range reader.File {
-		if strings.Contains(file.Name, "..") {
+		fullPath := filepath.Join(targetDir, file.Name)
+
+		// Reject entries that escape targetDir, but allow ".." inside a
+		// file or directory name (eg: "archive..txt", "v1..2/readme.txt")
+		// and paths that stay inside after cleaning (eg: "a/../b.txt").
+		relPath, err := filepath.Rel(targetDir, fullPath)
+		if err != nil || relPath == ".." ||
+			strings.HasPrefix(relPath, ".."+string(filepath.Separator)) {
 			return fmt.Errorf("illegal file path in zip: %v", file.Name)
 		}
-
-		fullPath := filepath.Join(targetDir, file.Name)
 
 		if file.FileInfo().IsDir() {
 			err = os.MkdirAll(fullPath, file.Mode())
