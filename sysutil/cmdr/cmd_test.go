@@ -1,8 +1,10 @@
 package cmdr_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/gookit/goutil/sysutil/cmdr"
 	"github.com/gookit/goutil/x/assert"
@@ -83,4 +85,14 @@ func TestCmd_Copy(t *testing.T) {
 	out, err := c.Output()
 	assert.NoErr(t, err)
 	assert.Eq(t, "one\n", out)
+}
+
+func TestCmd_Copy_withContext(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	// the copy is stopped by the context of the source command
+	start := time.Now()
+	assert.Err(t, cmdr.CmdWithCtx(ctx, "sleep", "1").Copy("10").Run())
+	assert.True(t, time.Since(start) < 5*time.Second)
 }
