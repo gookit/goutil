@@ -2,10 +2,12 @@ package fsutil
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"syscall"
 )
 
 // perm for create dir or file
@@ -36,7 +38,8 @@ func PathExists(path string) bool {
 	}
 
 	if _, err := os.Stat(path); err != nil {
-		if os.IsNotExist(err) {
+		// ENOTDIR: a parent of the path is a file. eg: "main.go/.git"
+		if os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR) {
 			return false
 		}
 	}

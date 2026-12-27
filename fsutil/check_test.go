@@ -39,6 +39,10 @@ func TestPathExists(t *testing.T) {
 	assert.False(t, fsutil.PathExists("/not-exist"))
 	assert.True(t, fsutil.PathExist("testdata/test.jpg"))
 	assert.True(t, fsutil.PathExists("testdata/test.jpg"))
+
+	// the parent is a file, so nothing can exist below it
+	assert.False(t, fsutil.PathExists("testdata/test.jpg/not-exist"))
+	assert.NoErr(t, fsutil.DeleteIfExist("testdata/test.jpg/not-exist"))
 }
 
 func TestIsFile(t *testing.T) {
