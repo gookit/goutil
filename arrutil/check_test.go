@@ -117,6 +117,17 @@ func TestContains(t *testing.T) {
 	is.False(arrutil.Contains(nil, 12))
 	is.False(arrutil.Contains(map[int]int{2: 3}, 12))
 
+	// the fraction of a float must match too
+	is.True(arrutil.Contains([]float64{1.2, 3}, 1.2))
+	is.True(arrutil.Contains([]float64{1.2, 3}, 3))
+	is.True(arrutil.Contains([]int{1, 2}, 2.0))
+	is.True(arrutil.Contains([]any{nil, 2.0}, 2))
+	is.True(arrutil.Contains([]float32{1.1}, 1.1))
+	is.True(arrutil.Contains([]float64{1.1}, float32(1.1)))
+	is.False(arrutil.Contains([]float64{1.2, 3}, 1.9))
+	is.False(arrutil.Contains([]float64{1.2, 3}, 1))
+	is.False(arrutil.Contains([]int{1, 2}, 1.5))
+
 	tests1 := map[any]any{
 		2:   []int{1, 3},
 		"a": []string{"b", "c"},

@@ -76,10 +76,39 @@ func Contains(arr, val any) bool {
 		return false
 	}
 
-	if int64s, err := ToInt64s(arr); err == nil {
-		return Int64sHas(int64s, intVal)
+	int64s, err := ToInt64s(arr)
+	if err != nil {
+		return false
+	}
+
+	rv := reflect.ValueOf(arr)
+	for i, i64 := range int64s {
+		if i64 == intVal && isSameFloat(rv.Index(i).Interface(), val) {
+			return true
+		}
 	}
 	return false
+}
+
+// isSameFloat compares two values with the same integer part. If one of them is a float,
+// the part after the decimal point must be equal too.
+func isSameFloat(a, b any) bool {
+	ak, bk := reflect.ValueOf(a).Kind(), reflect.ValueOf(b).Kind()
+	if ak != reflect.Float32 && ak != reflect.Float64 && bk != reflect.Float32 && bk != reflect.Float64 {
+		return true
+	}
+
+	af, aErr := mathutil.Float(a)
+	bf, bErr := mathutil.Float(b)
+	if aErr != nil || bErr != nil {
+		return false
+	}
+
+	// float32(1.1) is not exactly 1.1
+	if ak == reflect.Float32 || bk == reflect.Float32 {
+		return float32(af) == float32(bf)
+	}
+	return af == bf
 }
 
 // NotContains check array(strings, ints, uints) should be not contains the given value.
