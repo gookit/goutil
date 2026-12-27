@@ -159,4 +159,10 @@ func TestParseSizeRange(t *testing.T) {
 	is.Nil(err)
 	is.Equal(uint64(1024), min)
 	is.Equal(uint64(1024*1024), max)
+
+	// use a single size as max
+	min, max, err = strutil.ParseSizeRange("1KB", &strutil.ParseSizeOpt{OneAsMax: true})
+	is.Nil(err)
+	is.Equal(uint64(0), min)
+	is.Equal(uint64(1024), max)
 }
