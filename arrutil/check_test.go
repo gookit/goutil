@@ -1,6 +1,7 @@
 package arrutil_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/gookit/goutil/arrutil"
@@ -140,5 +141,45 @@ func TestContains(t *testing.T) {
 	for val, list := range tests1 {
 		is.True(arrutil.NotContains(list, val))
 		is.False(arrutil.Contains(list, val))
+	}
+}
+
+func TestIsSubListLarge(t *testing.T) {
+	type ID int
+	ids := make([]ID, 1024)
+	for i := range ids {
+		ids[i] = ID(i)
+	}
+	requested := make([]ID, 256)
+	for i := range requested {
+		requested[i] = ids[len(ids)-1-i]
+	}
+	requested[1] = requested[0]
+	assert.True(t, arrutil.IsSubList(requested, ids))
+	assert.True(t, arrutil.ContainsAll(ids, requested))
+	requested[len(requested)-1] = -1
+	assert.False(t, arrutil.IsParent(ids, requested))
+	requested[0] = -1
+	assert.False(t, arrutil.IsSubList(requested, ids))
+	assert.True(t, arrutil.IsSubList([]ID{}, ids))
+}
+
+func BenchmarkContainsAll(b *testing.B) {
+	ids := make([]int, 4096)
+	for i := range ids {
+		ids[i] = i
+	}
+	for _, n := range []int{4, 128, 512} {
+		requested := make([]int, n)
+		for i := range requested {
+			requested[i] = i * 7919 % len(ids)
+		}
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				if !arrutil.ContainsAll(ids, requested) {
+					b.Fatal("missing ID")
+				}
+			}
+		})
 	}
 }

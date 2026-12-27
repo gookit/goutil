@@ -27,6 +27,27 @@ func ContainsAll[T comdef.ScalarType](list, values []T) bool {
 
 // IsSubList check given values is sub-list of sample list.
 func IsSubList[T comdef.ScalarType](values, list []T) bool {
+	// For large inputs, track the remaining distinct values instead of
+	// rescanning the whole list for each one. Keep short checks allocation-free.
+	if len(values) >= 128 && len(list) >= 512 && len(values) <= len(list) {
+		// A missing first value can still short-circuit without building a map.
+		if !In(values[0], list) {
+			return false
+		}
+		values = values[1:]
+		remaining := make(map[T]struct{}, len(values))
+		for _, value := range values {
+			remaining[value] = struct{}{}
+		}
+		for _, elem := range list {
+			delete(remaining, elem)
+			if len(remaining) == 0 {
+				return true
+			}
+		}
+		return false
+	}
+
 	for _, value := range values {
 		if !In(value, list) {
 			return false
