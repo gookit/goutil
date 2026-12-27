@@ -1,6 +1,7 @@
 package timex_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -123,6 +124,19 @@ func TestTimeX_AddSeconds(t *testing.T) {
 	t2 := s1.SubHour(1)
 	assert.Eq(t, tx.Unix(), t2.Unix())
 	assert.Eq(t, tx.Unix(), s1.SubMinutes(60).Unix())
+}
+
+func TestTimeX_LargeOffsets(t *testing.T) {
+	// The offsets fit in a Duration but not in a 32-bit count of seconds.
+	const hours = 600_000
+	const span = hours * time.Hour
+	tx := timex.New(time.Unix(0, 0))
+
+	assert.Eq(t, span, tx.AddHour(hours).Diff(tx.Time))
+	assert.Eq(t, -span, tx.SubHour(hours).Diff(tx.Time))
+	assert.Eq(t, span, tx.AddMinutes(hours*60).Diff(tx.Time))
+	assert.Eq(t, -span, tx.SubMinutes(hours*60).Diff(tx.Time))
+	assert.Eq(t, -math.MinInt32*time.Second, tx.SubSeconds(math.MinInt32).Diff(tx.Time))
 }
 
 func TestTimeX_HourStart(t *testing.T) {
