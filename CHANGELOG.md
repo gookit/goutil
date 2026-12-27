@@ -14,9 +14,24 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`timex` `AddHour`/`SubHour`/`AddMinutes`/`SubMinutes`** multiplied the offset by 3600/60 in an `int`
+  first, so a large offset overflowed on 32-bit builds (`AddHour(600_000)` moved the clock back by
+  `593046h28m16s`) and `SubSeconds(math.MinInt32)` went the wrong way. The offsets are converted to
+  `time.Duration` before multiplying/negating now
+  ([#461](https://github.com/gookit/goutil/pull/461)).
 - **`textscan.TextScanner`** ended the scan without an error when a line was longer than 64 KB or the
   reader failed, so the rest of the input was missing silently. `Err()`, `Each` and
   `Parser.ParseFrom` return the read error with its line number now.
+- **`arrutil.Contains`** converted every value to `int64` and ignored the fraction of a float, so
+  `Contains([]float64{1.2}, 1.9)` and `Contains([]int{1, 2}, 1.5)` were true and
+  `Contains([]float64{1.2, 3}, 1)` too. When the integer parts match and one of the values is a
+  float, they are compared as floats as well (as float32 when either is a float32); this is a
+  behaviour change for float lookups ([#459](https://github.com/gookit/goutil/pull/459)).
+- **`strutil.LikeMatch`** only treated `%` as a wildcard at the start and/or end of the pattern; a
+  `%` in the middle matched literally, so `LikeMatch("a%c", "abc")` was false. The pattern is split
+  on `%` now: the first part is anchored to the start, the last to the end without overlapping the
+  previous part (`a%a` does not match `a`), and middle parts may match anywhere after the previous
+  one ([#458](https://github.com/gookit/goutil/pull/458)).
 - **`strutil.NewReplacer`** ranged over the map, so when one key was the start of another (`user` and
   `username`) the replacement changed between calls. The keys are sorted longest first now, so
   `Replaces("user username", {"user": "U", "username": "N"})` always gives `"U N"`
