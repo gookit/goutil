@@ -190,16 +190,16 @@ func (t *Time) AddString(dur string) *Time {
 }
 
 // AddHour add some hour time
-func (t *Time) AddHour(hours int) *Time { return t.AddSeconds(hours * OneHourSec) }
+func (t *Time) AddHour(hours int) *Time { return t.AddDur(time.Duration(hours) * time.Hour) }
 
 // SubHour minus some hour time
-func (t *Time) SubHour(hours int) *Time { return t.SubSeconds(hours * OneHourSec) }
+func (t *Time) SubHour(hours int) *Time { return t.AddDur(-time.Duration(hours) * time.Hour) }
 
 // AddMinutes add some minutes time for the time
-func (t *Time) AddMinutes(minutes int) *Time { return t.AddSeconds(minutes * OneMinSec) }
+func (t *Time) AddMinutes(minutes int) *Time { return t.AddDur(time.Duration(minutes) * time.Minute) }
 
 // SubMinutes minus some minutes time for the time
-func (t *Time) SubMinutes(minutes int) *Time { return t.AddSeconds(-minutes * OneMinSec) }
+func (t *Time) SubMinutes(minutes int) *Time { return t.AddDur(-time.Duration(minutes) * time.Minute) }
 
 // AddSeconds add some seconds time the time
 func (t *Time) AddSeconds(seconds int) *Time {
@@ -213,7 +213,7 @@ func (t *Time) AddSeconds(seconds int) *Time {
 // SubSeconds minus some seconds time the time
 func (t *Time) SubSeconds(seconds int) *Time {
 	return &Time{
-		Time: t.Add(time.Duration(-seconds) * time.Second),
+		Time: t.Add(-time.Duration(seconds) * time.Second),
 		// with layout
 		Layout: DefaultLayout,
 	}
