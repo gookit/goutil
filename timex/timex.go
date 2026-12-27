@@ -115,7 +115,8 @@ func (t *Time) T() time.Time { return t.Time }
 // see time.Time.Format()
 func (t *Time) Format(layout string) string {
 	if layout == "" {
-		layout = t.Layout
+		// Layout is not set on a decoded or zero Time
+		layout = strutil.OrElse(t.Layout, DefaultLayout)
 	}
 	return t.Time.Format(layout)
 }
