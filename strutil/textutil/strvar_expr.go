@@ -126,16 +126,22 @@ func (r *StrVarRenderer) handleFuncCalls(input string, re *regexp.Regexp, vars m
 }
 
 func (r *StrVarRenderer) parseArgs(argsStr string, data maputil.Map) []any {
-	if argsStr == "" {
+	if strings.TrimSpace(argsStr) == "" {
 		return []any{}
 	}
 
-	// 简单参数解析，按逗号分割
-	args := strings.Split(argsStr, ",")
+	// 简单参数解析，按逗号分割(引号内的逗号除外)
+	args := splitArgs(argsStr)
 	results := make([]any, len(args))
 
 	for i, arg := range args {
 		arg = strings.TrimSpace(arg)
+		// eg: value of the last var is empty in ${func($a, $b)}
+		if arg == "" {
+			results[i] = ""
+			continue
+		}
+
 		// is var name
 		if arg[0] == '$' {
 			results[i] = data.Get(arg[1:])
@@ -145,7 +151,7 @@ func (r *StrVarRenderer) parseArgs(argsStr string, data maputil.Map) []any {
 		// 常量值：去掉引号
 		last := len(arg) - 1
 		// strconv.Unquote( arg)
-		if (arg[0] == '"' && arg[last] == '"') || (arg[0] == '\'' && arg[last] == '\'') {
+		if last > 0 && ((arg[0] == '"' && arg[last] == '"') || (arg[0] == '\'' && arg[last] == '\'')) {
 			results[i] = arg[1 : len(arg)-1]
 		} else if arg == "true" || arg == "false" {
 			results[i] = strutil.SafeBool(arg)
@@ -157,6 +163,31 @@ func (r *StrVarRenderer) parseArgs(argsStr string, data maputil.Map) []any {
 	}
 
 	return results
+}
+
+// splitArgs split by comma, ignore the commas in a quoted argument.
+func splitArgs(s string) []string {
+	var args []string
+	var quote byte
+	start, blank := 0, true // blank: only spaces since start
+
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == ',':
+			args = append(args, s[start:i])
+			start, blank = i+1, true
+		case blank && (c == '"' || c == '\'') && strings.IndexByte(s[i+1:], c) >= 0:
+			quote, blank = c, false
+		case c != ' ' && c != '\t':
+			blank = false
+		}
+	}
+	return append(args, s[start:])
 }
 
 func (r *StrVarRenderer) replaceVars(input string, re *regexp.Regexp, data maputil.Map) string {
