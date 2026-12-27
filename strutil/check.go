@@ -547,25 +547,39 @@ func GlobMatch(pattern, s string) bool {
 }
 
 // LikeMatch simple check for a string match the pattern. pattern like the SQL LIKE.
+//
+// `%` matches any sequence of characters, wherever it appears in the
+// pattern. eg `abc%`, `%abc`, `%abc%`, `a%c`
 func LikeMatch(pattern, s string) bool {
-	ln := len(pattern)
-	if ln < 2 {
-		return pattern == "%" || pattern == s
+	if !strings.Contains(pattern, "%") {
+		return pattern == s
 	}
 
-	// eg `%abc` `%abc%`
-	if pattern[0] == '%' {
-		if pattern[ln-1] == '%' {
-			return strings.Contains(s, pattern[1:ln-1])
+	parts := strings.Split(pattern, "%")
+	pos := 0
+	for i, part := range parts {
+		if part == "" {
+			continue
 		}
-		return strings.HasSuffix(s, pattern[1:])
+		// The first part is anchored to the start, the last part to the
+		// end; parts in between may match anywhere after the previous one.
+		if i == 0 {
+			if !strings.HasPrefix(s, part) {
+				return false
+			}
+			pos = len(part)
+			continue
+		}
+		if i == len(parts)-1 {
+			return strings.HasSuffix(s, part) && len(s)-len(part) >= pos
+		}
+		idx := strings.Index(s[pos:], part)
+		if idx < 0 {
+			return false
+		}
+		pos += idx + len(part)
 	}
-
-	// eg `abc%`
-	if pattern[ln-1] == '%' {
-		return strings.HasPrefix(s, pattern[:ln-1])
-	}
-	return pattern == s
+	return true
 }
 
 // MatchNodePath check for a string match the pattern.
