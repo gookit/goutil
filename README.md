@@ -49,7 +49,7 @@
 **More ...**
 
 - [`cmdline`](cliutil/cmdline) Provide cmdline parse, args build to cmdline
-- [`encodes`](encodes): Provide some encoding/decoding, hash, crypto util functions. eg: base64, hex, etc.
+- [`encodes`](x/encodes): Provide some encoding/decoding, hash, crypto util functions. eg: base64, hex, etc.
 - [`finder`](x/finder) Provides a simple and convenient file/dir lookup function, supports filtering, excluding, matching, ignoring, etc.
 - [`netutil`](netutil) Network util functions. eg: Ip, IpV4, IpV6, Mac, Port, Hostname, etc.
 - [`textutil`](strutil/textutil) Provide some extensions text handle util functions. eg: text replace, etc.
