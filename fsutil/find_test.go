@@ -134,6 +134,10 @@ func TestSearchNameUp(t *testing.T) {
 
 	p = fsutil.SearchNameUp("testdata", "not-exists")
 	assert.Empty(t, p)
+
+	// start from a file: the result is the dir that holds the name, not the file
+	p = fsutil.SearchNameUp("testdata/test.jpg", ".dotdir")
+	assert.True(t, strings.HasSuffix(p, "testdata"), "got %q", p)
 }
 
 func TestGlobWithFunc(t *testing.T) {
