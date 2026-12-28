@@ -257,8 +257,11 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 	case reflect.Complex64, reflect.Complex128:
 		d.printf("%#v\n", v.Complex())
 	case reflect.Slice, reflect.Array:
-		if v.CanAddr() && !d.checkCyclicRef(t, v) {
-			break // don't print v again
+		if v.CanAddr() {
+			if !d.checkCyclicRef(t, v) {
+				break // don't print v again
+			}
+			defer d.leaveRef(t, v)
 		}
 
 		eleNum := v.Len()
@@ -289,8 +292,11 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 
 		d.indentPrint("],\n")
 	case reflect.Struct:
-		if v.CanAddr() && !d.checkCyclicRef(t, v) {
-			break // don't print v again
+		if v.CanAddr() {
+			if !d.checkCyclicRef(t, v) {
+				break // don't print v again
+			}
+			defer d.leaveRef(t, v)
 		}
 
 		// up: special handel time.Time struct
@@ -373,8 +379,11 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 
 		d.indentPrint("},\n")
 	case reflect.Interface:
-		if v.CanAddr() && !d.checkCyclicRef(t, v) {
-			break // don't print v again
+		if v.CanAddr() {
+			if !d.checkCyclicRef(t, v) {
+				break // don't print v again
+			}
+			defer d.leaveRef(t, v)
 		}
 
 		switch e := v.Elem(); {
@@ -396,8 +405,11 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 	case reflect.Invalid:
 		d.indentPrint(t.String(), "(nil),\n")
 	default:
-		if v.CanAddr() && !d.checkCyclicRef(t, v) {
-			break // don't print v again
+		if v.CanAddr() {
+			if !d.checkCyclicRef(t, v) {
+				break // don't print v again
+			}
+			defer d.leaveRef(t, v)
 		}
 
 		if v.CanInterface() {
@@ -425,6 +437,14 @@ func (d *Dumper) checkCyclicRef(t reflect.Type, v reflect.Value) (goon bool) {
 	d.visited[vis] = d.curDepth
 	d.mu.Unlock()
 	return true
+}
+
+// leaveRef forgets a value once it is printed. Only a value inside itself is a cyclic
+// reference, a value used in several places is not.
+func (d *Dumper) leaveRef(t reflect.Type, v reflect.Value) {
+	d.mu.Lock()
+	delete(d.visited, visit{v.UnsafeAddr(), t})
+	d.mu.Unlock()
 }
 
 func (d *Dumper) rvStringer(rt reflect.Type, rv reflect.Value) string {
