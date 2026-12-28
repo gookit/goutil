@@ -204,12 +204,10 @@ func ParseSizeRange(expr string, opt *ParseSizeOpt) (min, max uint64, err error)
 
 	// parse single size. eg: "1KB"
 	if byteutil.IsNumChar(expr[0]) {
-		min, err = ToByteSize(expr)
-		if err != nil {
-			return
-		}
 		if opt.OneAsMax {
-			max = min
+			max, err = ToByteSize(expr)
+		} else {
+			min, err = ToByteSize(expr)
 		}
 		return
 	}
