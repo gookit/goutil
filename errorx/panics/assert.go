@@ -3,6 +3,7 @@ package panics
 import (
 	"reflect"
 
+	"github.com/gookit/goutil/internal/checkfn"
 	"github.com/gookit/goutil/internal/comfunc"
 	"github.com/gookit/goutil/reflects"
 )
@@ -23,14 +24,14 @@ func IsFalse(result bool, fmtAndArgs ...any) {
 
 // IsNil assert result is nil, otherwise will panic
 func IsNil(result any, fmtAndArgs ...any) {
-	if result != nil {
+	if !checkfn.IsNil(result) {
 		panicWithMsg("result should be nil", fmtAndArgs)
 	}
 }
 
 // NotNil assert result is non-nil, otherwise will panic
 func NotNil(result any, fmtAndArgs ...any) {
-	if result == nil {
+	if checkfn.IsNil(result) {
 		panicWithMsg("result should not be nil", fmtAndArgs)
 	}
 }
