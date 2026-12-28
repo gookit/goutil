@@ -64,6 +64,19 @@ func TestTimeX_Format(t *testing.T) {
 	assert.Eq(t, tx.Datetime(), tx.DateFormat("Y-m-d H:I:S"))
 }
 
+func TestTimeX_Format_withoutLayout(t *testing.T) {
+	var data struct {
+		At timex.Time `json:"at"`
+	}
+	assert.NoErr(t, jsonutil.DecodeString(`{"at": "2024-01-02 03:04:05"}`, &data))
+	assert.Eq(t, "2024-01-02 03:04:05", data.At.Datetime())
+	assert.Eq(t, "2024-01-02 03:04:05", data.At.Format(""))
+
+	// a custom layout is still used
+	data.At.Layout = timex.DateOnlyLayout
+	assert.Eq(t, "2024-01-02", data.At.Datetime())
+}
+
 func TestTimeX_SubUnix(t *testing.T) {
 	tx := timex.Now()
 	after1m := tx.AddMinutes(1)
