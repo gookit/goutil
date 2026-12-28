@@ -180,7 +180,7 @@ func ReplaceShorts(args []string, shortsMap map[string]string, stopFn ...func(st
 			skipNext = skip
 		}
 
-		if arg == "" || arg[0] != '-' || len(arg) > 64 {
+		if arg == "" || arg[0] != '-' {
 			fmtArgs = append(fmtArgs, arg)
 			continue
 		}
