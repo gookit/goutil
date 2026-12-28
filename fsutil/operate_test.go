@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -254,5 +255,33 @@ func TestUnzipRejectsPathsOutsideTarget(t *testing.T) {
 		assert.Err(t, fsutil.Unzip(archive, target))
 		_, err := os.Stat(filepath.Join(dir, "evil.txt"))
 		assert.True(t, os.IsNotExist(err))
+	}
+}
+
+func TestUnzipDirEntry(t *testing.T) {
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
+	_, err := writer.Create("docs/")
+	assert.NoErr(t, err)
+	file, err := writer.Create("docs/readme.txt")
+	assert.NoErr(t, err)
+	_, err = file.Write([]byte("hello"))
+	assert.NoErr(t, err)
+	assert.NoErr(t, writer.Close())
+
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "test.zip")
+	assert.NoErr(t, os.WriteFile(archive, buf.Bytes(), 0600))
+	target := filepath.Join(dir, "out")
+	assert.NoErr(t, fsutil.Unzip(archive, target))
+
+	content, err := os.ReadFile(filepath.Join(target, "docs", "readme.txt"))
+	assert.NoErr(t, err)
+	assert.Eq(t, "hello", string(content))
+
+	if runtime.GOOS != "windows" {
+		fi, err := os.Stat(filepath.Join(target, "docs"))
+		assert.NoErr(t, err)
+		assert.Eq(t, os.FileMode(0700), fi.Mode().Perm()&0700)
 	}
 }
