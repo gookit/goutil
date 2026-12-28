@@ -204,3 +204,55 @@ func TestUnzipCreatesParentDir(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, "hello", string(content))
 }
+
+func writeZip(t *testing.T, archive string, entries map[string]string) {
+	t.Helper()
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
+	for name, content := range entries {
+		file, err := writer.Create(name)
+		if !assert.NoErr(t, err) {
+			return
+		}
+		_, err = file.Write([]byte(content))
+		assert.NoErr(t, err)
+	}
+	assert.NoErr(t, writer.Close())
+	assert.NoErr(t, os.WriteFile(archive, buf.Bytes(), 0600))
+}
+
+func TestUnzipAllowsDotsInFileNames(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "test.zip")
+	writeZip(t, archive, map[string]string{
+		"archive..txt":          "dots",
+		"docs/v1..2/readme.txt": "versioned",
+		"a/../b.txt":            "inside",
+	})
+
+	target := filepath.Join(dir, "out")
+	assert.NoErr(t, fsutil.Unzip(archive, target))
+
+	for path, want := range map[string]string{
+		"archive..txt":          "dots",
+		"docs/v1..2/readme.txt": "versioned",
+		"b.txt":                 "inside",
+	} {
+		content, err := os.ReadFile(filepath.Join(target, filepath.FromSlash(path)))
+		assert.NoErr(t, err)
+		assert.Eq(t, want, string(content))
+	}
+}
+
+func TestUnzipRejectsPathsOutsideTarget(t *testing.T) {
+	for _, name := range []string{"../evil.txt", "a/../../evil.txt"} {
+		dir := t.TempDir()
+		archive := filepath.Join(dir, "test.zip")
+		writeZip(t, archive, map[string]string{name: "evil"})
+
+		target := filepath.Join(dir, "out")
+		assert.Err(t, fsutil.Unzip(archive, target))
+		_, err := os.Stat(filepath.Join(dir, "evil.txt"))
+		assert.True(t, os.IsNotExist(err))
+	}
+}
