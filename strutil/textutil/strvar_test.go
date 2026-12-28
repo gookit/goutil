@@ -110,4 +110,28 @@ func TestStrVarRenderer(t *testing.T) {
 		text = sv.Render(`sum: ${sum($int_var, 5)}, hello: ${hello($name)}, wrap: ${wrap($name)}`, vars)
 		assert.Eq(t, `sum: 350, hello: hi inhere, wrap: [inhere]`, text)
 	})
+
+	t.Run("func arguments", func(t *testing.T) {
+		sv.SetFunc("args", func(as ...any) any {
+			return fmt.Sprintf("%q", as)
+		})
+		vars := map[string]any{"a": "x", "empty": ""}
+
+		for _, tt := range []struct{ input, want string }{
+			// empty arguments
+			{`${args($a, $empty)}`, `["x" ""]`},
+			{`${args($empty, $a)}`, `["" "x"]`},
+			{`${args(a,,b)}`, `["a" "" "b"]`},
+			{`${args($empty)}`, `[]`},
+			{`${args( )}`, `[]`},
+			// commas and quotes
+			{`${args('a, b', "c,d", '')}`, `["a, b" "c,d" ""]`},
+			{`${args("it's", 'say "hi", ok')}`, `["it's" "say \"hi\", ok"]`},
+			{`${args(it's, a)}`, `["it's" "a"]`},
+			{`${args(', a)}`, `["'" "a"]`},
+			{`${args('a, b)}`, `["'a" "b"]`},
+		} {
+			assert.Eq(t, tt.want, sv.Render(tt.input, vars), tt.input)
+		}
+	})
 }
