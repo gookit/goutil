@@ -1,8 +1,10 @@
 package cmdr_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/gookit/goutil/sysutil/cmdr"
 	"github.com/gookit/goutil/x/assert"
@@ -52,4 +54,45 @@ func TestCmdRun(t *testing.T) {
 		assert.NoErr(t, err)
 		assert.Eq(t, "OK\n", output)
 	})
+}
+
+func TestCmd_Copy(t *testing.T) {
+	c := cmdr.NewCmd("echo", "one").AppendEnv(map[string]string{"CMDR_BASE": "1"}).SetVar("name", "one")
+	envLn := len(c.Env)
+
+	c2 := c.Copy("two").WithWorkDir("testdata").SetVar("name", "two")
+	c3 := c.Copy()
+	c2.AppendEnv(map[string]string{"CMDR_COPY": "two"})
+	c3.AppendEnv(map[string]string{"CMDR_COPY": "three"})
+
+	assert.Eq(t, []string{"echo", "two"}, c2.Args)
+	assert.Eq(t, []string{"echo"}, c3.Args)
+	assert.Eq(t, "CMDR_COPY=two", c2.Env[envLn])
+	assert.Eq(t, "CMDR_COPY=three", c3.Env[envLn])
+
+	// the source command is not changed
+	assert.Eq(t, []string{"echo", "one"}, c.Args)
+	assert.Eq(t, "", c.Dir)
+	assert.Len(t, c.Env, envLn)
+	assert.Eq(t, "one", c.Vars["name"])
+
+	// each one can be run
+	for want, cmd := range map[string]*cmdr.Cmd{"one\n": c.Copy("one"), "two\n": c.Copy("two")} {
+		out, err := cmd.Output()
+		assert.NoErr(t, err)
+		assert.Eq(t, want, out)
+	}
+	out, err := c.Output()
+	assert.NoErr(t, err)
+	assert.Eq(t, "one\n", out)
+}
+
+func TestCmd_Copy_withContext(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	// the copy is stopped by the context of the source command
+	start := time.Now()
+	assert.Err(t, cmdr.CmdWithCtx(ctx, "sleep", "1").Copy("10").Run())
+	assert.True(t, time.Since(start) < 5*time.Second)
 }
