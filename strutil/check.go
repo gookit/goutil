@@ -341,7 +341,7 @@ func VersionCompare(v1, v2, op string) bool {
 	// The suffix only decides between equal version numbers, so 1.7-16-gc43a587 < 1.7.5
 	result := compareVersions(parts1, parts2)
 	if result == 0 {
-		result = compareVersions(suffix1, suffix2)
+		result = compareSuffixes(suffix1, suffix2)
 	}
 	switch op {
 	case ">", "gt":
@@ -365,9 +365,9 @@ func VersionCompare(v1, v2, op string) bool {
 //
 // The suffix is what follows the version number. It orders a pre-release before the
 // version without a suffix, and commits made after the tag behind it.
-func parseVersion(version string) (parts, suffix []int) {
+func parseVersion(version string) (parts []int, suffix versionSuffix) {
 	if version == "" {
-		return nil, nil
+		return nil, versionSuffix{}
 	}
 	if version[0] == 'v' || version[0] == 'V' {
 		version = version[1:]
@@ -403,41 +403,120 @@ func parseVersion(version string) (parts, suffix []int) {
 		parts = append(parts, num)
 	}
 
-	// 如果有额外的提交数，作为后缀返回
-	// 这样 v1.7.1-16-gc43a587 的后缀是 [16]
-	// 而 v1.7.1 没有后缀，比较时前者更大
+	// Commits after the tag order behind the tagged version itself.
 	if extraCommits > 0 {
-		suffix = []int{extraCommits}
+		suffix = versionSuffix{rank: 1, ids: []preReleaseID{{num: extraCommits, isNum: true}}}
 	}
 
 	return parts, suffix
 }
 
-func parsePreRelease(label string) []int {
-	label = strings.ToLower(label)
-	name := strings.Trim(label, ".-")
-	num := 0
+// versionSuffix is what follows the version number: a pre-release
+// (rank -1) orders before the plain version (rank 0), and commits made
+// after a tag (rank 1) order behind it.
+type versionSuffix struct {
+	rank int
+	ids  []preReleaseID
+}
 
-	for idx, char := range name {
-		if char >= '0' && char <= '9' {
-			if nVal, err := strconv.Atoi(strings.Trim(name[idx:], ".-")); err == nil {
-				num = nVal
-			}
-			name = strings.Trim(name[:idx], ".-")
-			break
+// preReleaseID is one dot-separated pre-release identifier. A trailing
+// number is split off, so "rc1" and "rc.1" are the same two identifiers.
+type preReleaseID struct {
+	num   int
+	str   string
+	isNum bool
+}
+
+func parsePreRelease(label string) versionSuffix {
+	suffix := versionSuffix{rank: -1}
+	for _, ident := range strings.Split(strings.ToLower(label), ".") {
+		ident = strings.Trim(ident, "-")
+		if ident == "" {
+			continue
+		}
+		if num, err := strconv.Atoi(ident); err == nil {
+			suffix.ids = append(suffix.ids, preReleaseID{num: num, isNum: true})
+			continue
+		}
+		// Split a trailing number off a name: "alpha1" -> "alpha", 1.
+		end := len(ident)
+		for end > 0 && ident[end-1] >= '0' && ident[end-1] <= '9' {
+			end--
+		}
+		name := strings.Trim(ident[:end], "-")
+		if name == "" {
+			name = ident
+			end = len(ident)
+		}
+		switch name {
+		case "a":
+			name = "alpha"
+		case "b":
+			name = "beta"
+		}
+		suffix.ids = append(suffix.ids, preReleaseID{str: name})
+		if end < len(ident) {
+			num, _ := strconv.Atoi(ident[end:])
+			suffix.ids = append(suffix.ids, preReleaseID{num: num, isNum: true})
 		}
 	}
+	return suffix
+}
 
-	rank := 0
+// preReleaseRank keeps the historical ordering of the first identifier,
+// where an unrecognized name sorts before alpha, beta and rc.
+func preReleaseRank(name string) int {
 	switch name {
-	case "a", "alpha":
-		rank = 1
-	case "b", "beta":
-		rank = 2
+	case "alpha":
+		return 1
+	case "beta":
+		return 2
 	case "rc":
-		rank = 3
+		return 3
 	}
-	return []int{-1, rank, num}
+	return 0
+}
+
+func compareSuffixes(a, b versionSuffix) int {
+	if a.rank != b.rank {
+		if a.rank < b.rank {
+			return -1
+		}
+		return 1
+	}
+	for i := 0; i < len(a.ids) && i < len(b.ids); i++ {
+		x, y := a.ids[i], b.ids[i]
+		switch {
+		case x.isNum && y.isNum:
+			if x.num != y.num {
+				if x.num < y.num {
+					return -1
+				}
+				return 1
+			}
+		case x.isNum:
+			// SemVer: numeric identifiers sort before alphanumeric ones,
+			// so 1.0.0-alpha.1 < 1.0.0-alpha.beta.
+			return -1
+		case y.isNum:
+			return 1
+		case i == 0 && preReleaseRank(x.str) != preReleaseRank(y.str):
+			if preReleaseRank(x.str) < preReleaseRank(y.str) {
+				return -1
+			}
+			return 1
+		case x.str != y.str:
+			return strings.Compare(x.str, y.str)
+		}
+	}
+	// A shorter identifier list sorts first: 1.0.0-alpha < 1.0.0-alpha.1.
+	switch {
+	case len(a.ids) < len(b.ids):
+		return -1
+	case len(a.ids) > len(b.ids):
+		return 1
+	}
+	return 0
 }
 
 // compareVersions 比较两个版本号数组
