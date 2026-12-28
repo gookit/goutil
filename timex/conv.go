@@ -15,10 +15,7 @@ func Elapsed(start, end time.Time) string {
 
 	// pick the unit by the size of the duration, so that a negative one
 	// (end before start) gets the same unit as its positive counterpart.
-	size := dur
-	if size < 0 {
-		size = -size
-	}
+	size := dur.Abs()
 
 	switch {
 	case size >= time.Hour:

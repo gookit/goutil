@@ -373,6 +373,7 @@ func TestElapsed_unitBoundaries(t *testing.T) {
 		{999 * time.Microsecond, "999.00µs"},
 		{0, "0.00µs"},
 		// end before start: same unit, with a minus sign
+		{time.Duration(-1 << 63), "-2562047.79hrs"},
 		{-2 * time.Hour, "-2.00hrs"},
 		{-90 * time.Second, "-1.50mins"},
 		{-1500 * time.Millisecond, "-1.500s"},
