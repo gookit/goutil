@@ -3,6 +3,7 @@ package dump
 import (
 	"bytes"
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -389,6 +390,31 @@ func TestPrint_cyclic_slice(t *testing.T) {
 	s := Format(a)
 	assert.NotEmpty(t, s)
 	assert.Contains(t, s, "!CYCLIC REFERENCE!")
+}
+
+func TestFormat_concurrent(t *testing.T) {
+	type user struct {
+		ID   int
+		Tags []string
+	}
+
+	const num = 50
+	want := make([]string, num)
+	for i := range want {
+		want[i] = Format(&user{ID: i, Tags: []string{"a", "b"}})
+	}
+
+	got := make([]string, num)
+	var wg sync.WaitGroup
+	for i := range got {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			got[i] = Format(&user{ID: i, Tags: []string{"a", "b"}})
+		}(i)
+	}
+	wg.Wait()
+	assert.Eq(t, want, got)
 }
 
 func newBuffer() *bytes.Buffer {

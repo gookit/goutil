@@ -92,18 +92,18 @@ func (d *Dumper) Println(vs ...any) { d.dump(vs...) }
 
 // Fprint print vars to io.Writer
 func (d *Dumper) Fprint(w io.Writer, vs ...any) {
-	backup := d.Output // backup
+	opts := *d.Options
+	opts.Output = w
 
-	d.Output = w
-	d.dump(vs...)
-	d.Output = backup // restore
+	nd := &Dumper{Options: &opts}
+	nd.dump(vs...)
 }
 
 // dump go vars
 func (d *Dumper) dump(vs ...any) {
-	// reset some settings.
-	d.curDepth = 0
-	d.visited = make(map[visit]int)
+	// print with an own state, the dumper can be used by multiple goroutines.
+	opts := *d.Options
+	d = &Dumper{Options: &opts, visited: make(map[visit]int)}
 
 	// clear all theme settings.
 	if d.NoColor {
@@ -449,7 +449,7 @@ func (d *Dumper) print(v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprint(d.Output, v...)
 	} else {
-		ccolor.Fprint(d.Output, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprint(v...))
 	}
 }
 
@@ -461,7 +461,7 @@ func (d *Dumper) printf(f string, v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprintf(d.Output, f, v...)
 	} else {
-		ccolor.Fprintf(d.Output, f, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprintf(f, v...))
 	}
 }
 
@@ -473,7 +473,7 @@ func (d *Dumper) write(indent bool, v ...any) {
 	if d.NoColor {
 		_, _ = fmt.Fprint(d.Output, v...)
 	} else {
-		ccolor.Fprint(d.Output, v...)
+		_, _ = fmt.Fprint(d.Output, ccolor.Sprint(v...))
 	}
 }
 
