@@ -121,15 +121,21 @@ func SnakeCase(s string, sep ...string) string {
 		if unicode.IsUpper(r) && i > 0 {
 			prev := rs[i-1]
 			nextLower := i+1 < len(rs) && unicode.IsLower(rs[i+1])
-			if unicode.IsLower(prev) || unicode.IsDigit(prev) ||
-				(nextLower && !isSnakeAcronymTail(rs, i) && string(prev) != sepChar) {
+			boundary := unicode.IsLower(prev) || unicode.IsDigit(prev) ||
+				(nextLower && !isSnakeAcronymTail(rs, i))
+			if boundary && !strings.HasSuffix(sb.String(), sepChar) {
 				sb.WriteString(sepChar)
 			}
 		}
 		sb.WriteRune(unicode.ToLower(r))
 	}
 
-	return strings.TrimLeft(sb.String(), sepChar)
+	// Trim only complete separators, not individual characters from sepChar.
+	out := sb.String()
+	for sepChar != "" && strings.HasPrefix(out, sepChar) {
+		out = out[len(sepChar):]
+	}
+	return out
 }
 
 // isSnakeAcronymTail reports whether the upper case run that ends at rs[i] is a known
