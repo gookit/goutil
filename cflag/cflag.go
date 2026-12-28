@@ -555,9 +555,20 @@ func (c *CFlags) bindParsedArgs() error {
 		}
 
 		if arg.Arrayed {
-			arg.V = args[arg.Index:]
+			vals := args[arg.Index:]
+			for i, v := range vals {
+				if err := arg.validate(arg.Index+i, v); err != nil {
+					return err
+				}
+			}
+
+			arg.V = vals
 			args = nil // clean it
 			break
+		}
+
+		if err := arg.validate(arg.Index, val); err != nil {
+			return err
 		}
 		arg.V = val
 	}

@@ -42,7 +42,7 @@ type FlagArg struct {
 	Required bool
 	// Arrayed argument. MUST on the last
 	Arrayed bool // support arrayed argument
-	// Validator for check value
+	// Validator for check input value. It is called for each value of an arrayed argument.
 	Validator func(val string) error
 }
 
@@ -67,6 +67,18 @@ func (a *FlagArg) check() error {
 
 	a.defVal = a.V
 	a.defStr = a.String()
+	return nil
+}
+
+// validate an input value by the custom validator
+func (a *FlagArg) validate(pos int, val string) error {
+	if a.Validator == nil {
+		return nil
+	}
+
+	if err := a.Validator(val); err != nil {
+		return errorx.Rawf("argument '%s'(#%d): %s", a.Name, pos, err.Error())
+	}
 	return nil
 }
 

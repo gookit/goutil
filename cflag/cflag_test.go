@@ -2,8 +2,10 @@ package cflag_test
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/gookit/goutil/cflag"
@@ -253,6 +255,32 @@ func TestCFlags_Parse_bindArgs(t *testing.T) {
 		assert.Eq(t, "-6", c.Arg("second").String())
 	})
 
+}
+
+func TestCFlags_Parse_argValidator(t *testing.T) {
+	isInt := func(val string) error {
+		if _, err := strconv.Atoi(val); err != nil {
+			return errors.New("must be an integer")
+		}
+		return nil
+	}
+
+	c := newTestFlag()
+	c.AddArg("num", "a number")
+	c.AddArg("others", "more numbers", false, nil, true)
+	c.Arg("num").Validator = isInt
+	c.Arg("others").Validator = isInt
+
+	assert.NoErr(t, c.Parse([]string{"1", "2", "3"}))
+	assert.Eq(t, 1, c.Arg("num").Int())
+	assert.Eq(t, []string{"2", "3"}, c.Arg("others").Strings())
+
+	assert.ErrMsg(t, c.Parse([]string{"one"}), "argument 'num'(#0): must be an integer")
+	assert.ErrMsg(t, c.Parse([]string{"1", "2", "three"}), "argument 'others'(#2): must be an integer")
+
+	// not called for an argument without input
+	assert.NoErr(t, c.Parse([]string{}))
+	assert.True(t, c.Arg("num").IsEmpty())
 }
 
 func newTestFlag() *cflag.CFlags {
