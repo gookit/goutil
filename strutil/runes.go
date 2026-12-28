@@ -70,6 +70,11 @@ func RuneCount(s string) int { return len([]rune(s)) }
 //	RuneWidth('a') // 1
 //	RuneWidth('\n') // 0
 func RuneWidth(r rune) int {
+	// fast path: printable ASCII needs no table lookup
+	if r >= ' ' && r <= '~' {
+		return 1
+	}
+
 	if unicode.IsControl(r) || unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) {
 		return 0
 	}

@@ -2,6 +2,7 @@ package strutil_test
 
 import (
 	"testing"
+	"unicode"
 
 	"github.com/gookit/goutil/strutil"
 	"github.com/gookit/goutil/x/assert"
@@ -29,6 +30,30 @@ func TestRuneWidth(t *testing.T) {
 	assert.Eq(t, 0, strutil.RuneWidth('\t'))
 	// "é" written as e + combining acute, then a wide rune
 	assert.Eq(t, 3, strutil.TextWidth("e\u0301你"))
+}
+
+func TestRuneWidth_ascii(t *testing.T) {
+	for r := rune(0); r <= 0x9f; r++ {
+		want := 1
+		if unicode.IsControl(r) {
+			want = 0
+		}
+		assert.Eq(t, want, strutil.RuneWidth(r), "rune %U", r)
+	}
+}
+
+func BenchmarkUtf8Width(b *testing.B) {
+	for name, s := range map[string]string{
+		"ascii": "github.com/gookit/goutil 2026-12-27 OK",
+		"mixed": "hello 你好, world 世界",
+		"cjk":   "你好世界你好世界",
+	} {
+		b.Run(name, func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				strutil.Utf8Width(s)
+			}
+		})
+	}
 }
 
 func TestUtf8Len(t *testing.T) {
