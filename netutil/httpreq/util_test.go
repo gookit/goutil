@@ -89,6 +89,25 @@ func TestToQueryValues(t *testing.T) {
 	assert.Eq(t, "field1=234&field2=value2", reqURL.RawQuery)
 }
 
+func TestQueryValues_anyMap(t *testing.T) {
+	data := map[string]any{
+		"num":  234,
+		"flag": true,
+		"text": "a b",
+		"raw":  []byte("bin"),
+		"ids":  []int{1, 2},
+		"tags": []string{"x", "y"},
+		"mix":  []any{"z", 3},
+	}
+	want := "flag=true&ids=1&ids=2&mix=z&mix=3&num=234&raw=bin&tags=x&tags=y&text=a+b"
+
+	assert.Eq(t, want, httpreq.ToQueryValues(data).Encode())
+	assert.Eq(t, want, httpreq.MergeURLValues(nil, data).Encode())
+	// overwrite
+	uv := httpreq.MergeURLValues(url.Values{"num": {"1"}}, map[string]any{"num": 2})
+	assert.Eq(t, "num=2", uv.Encode())
+}
+
 func TestRequestToString(t *testing.T) {
 	req, err := http.NewRequest("GET", "inhere.xyz", nil)
 	assert.NoErr(t, err)
