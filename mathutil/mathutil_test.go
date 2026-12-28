@@ -1,6 +1,8 @@
 package mathutil_test
 
 import (
+	"math"
+	"strconv"
 	"testing"
 
 	"github.com/gookit/goutil/mathutil"
@@ -11,6 +13,29 @@ func TestDiv(t *testing.T) {
 	assert.Eq(t, float64(20), mathutil.Div(27, 1.35))
 	assert.Eq(t, 14, mathutil.DivInt(27, 2))
 	assert.Eq(t, 20, mathutil.DivF2i(27, 1.35))
+}
+
+func TestDivInt(t *testing.T) {
+	t.Run("large integers", func(t *testing.T) {
+		// Both ratios are just below one half, but float64 rounds them to one half.
+		assert.Eq(t, 0, mathutil.DivInt(int64(1<<53), 1<<54+1))
+		assert.Eq(t, 0, mathutil.DivInt(uint64(math.MaxInt64), math.MaxUint64))
+		if strconv.IntSize == 64 {
+			assert.Eq(t, int64(1<<52+1), int64(mathutil.DivInt(int64(1<<53+1), 2)))
+		}
+	})
+	t.Run("signs and ties", func(t *testing.T) {
+		assert.Eq(t, -2, mathutil.DivInt(-3, 2))
+		assert.Eq(t, -2, mathutil.DivInt(3, -2))
+		assert.Eq(t, 2, mathutil.DivInt(-3, -2))
+		assert.Eq(t, 128, mathutil.DivInt(int8(-128), -1))
+		assert.Eq(t, math.MinInt, mathutil.DivInt(math.MinInt, 1))
+		assert.Eq(t, -1, mathutil.DivInt(int64(1<<62), math.MinInt64))
+	})
+	t.Run("preserve float conversion at limits", func(t *testing.T) {
+		assert.Eq(t, mathutil.DivF2i(1, 0), mathutil.DivInt(1, 0))
+		assert.Eq(t, mathutil.DivF2i(math.MaxUint64, 1), mathutil.DivInt(uint64(math.MaxUint64), 1))
+	})
 }
 
 func TestMul(t *testing.T) {

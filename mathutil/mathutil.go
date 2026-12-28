@@ -26,10 +26,38 @@ func Div[T1, T2 comdef.Number](a T1, b T2) float64 {
 	return math.Round(SafeFloat(a) / SafeFloat(b))
 }
 
-// DivInt computes the int type a / b value, rounding the result to an integer.
+// DivInt rounds a/b to the nearest integer, with ties away from zero.
 func DivInt[T comdef.Integer](a, b T) int {
-	fv := math.Round(float64(a) / float64(b))
-	return int(fv)
+	if b == 0 {
+		// Keep the previous floating-point behavior instead of panicking.
+		return DivF2i(float64(a), float64(b))
+	}
+
+	// Convert before negating so the minimum signed value fits.
+	x, y := uint64(a), uint64(b)
+	if a < 0 {
+		x = -x
+	}
+	if b < 0 {
+		y = -y
+	}
+
+	q, r := x/y, x%y
+	if r >= y-r { // 2*r >= y without overflow
+		q++
+	}
+	negative := (a < 0) != (b < 0)
+	if q > math.MaxInt {
+		if negative && q == math.MaxInt+1 {
+			return math.MinInt
+		}
+		// Preserve the previous conversion for results outside the int range.
+		return DivF2i(float64(a), float64(b))
+	}
+	if negative {
+		return -int(q)
+	}
+	return int(q)
 }
 
 // DivF2i computes the float64 type a / b value, rounding the result to an integer.
