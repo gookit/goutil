@@ -151,6 +151,9 @@ func initDefaults(rv reflect.Value, opt *InitOptions, envPrefix string) error {
 				if el.Kind() == reflect.Struct && fv.Len() > 0 {
 					for i := 0; i < fv.Len(); i++ {
 						subFv := reflect.Indirect(fv.Index(i))
+						if !subFv.IsValid() {
+							continue // a nil elem has no fields to init
+						}
 						if err := initDefaults(subFv, opt, childPrefixVar); err != nil {
 							return err
 						}
