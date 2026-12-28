@@ -126,3 +126,22 @@ func TestSetByPath_nilInnerMap(t *testing.T) {
 		assert.Eq(t, nilStrMap, mp["top"])
 	})
 }
+
+func TestSetByPath_belowNilValue(t *testing.T) {
+	for _, tc := range []struct{ name, input, path, want string }{
+		{"top level", `{"db":null}`, "db.host", `{"db":{"host":"x"}}`},
+		{"nested", `{"app":{"db":null}}`, "app.db.host", `{"app":{"db":{"host":"x"}}}`},
+		{"indexed below", `{"db":null}`, "db.hosts[0]", `{"db":{"hosts":["x"]}}`},
+		{"index of nil", `{"hosts":null}`, "hosts[0]", `{"hosts":["x"]}`},
+		{"index of nested nil", `{"db":{"hosts":null}}`, "db.hosts[0]", `{"db":{"hosts":["x"]}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mp map[string]any
+			assert.NoErr(t, json.Unmarshal([]byte(tc.input), &mp))
+			assert.NoErr(t, maputil.SetByPath(&mp, tc.path, "x"))
+			out, err := json.Marshal(mp)
+			assert.NoErr(t, err)
+			assert.Eq(t, tc.want, string(out))
+		})
+	}
+}
