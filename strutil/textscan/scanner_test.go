@@ -115,4 +115,28 @@ func TestTextScanner_readError(t *testing.T) {
 		ts := newScanner("a = 1\n")
 		assert.NoErr(t, ts.Each(func(tok textscan.Token) {}))
 	})
+
+	// the read error must not be replaced by the "not end" error of the open token.
+	for name, start := range map[string]string{
+		"multi line value":    "a = '''\nfoo\n",
+		"multi line comments": "/*\nfoo\n",
+	} {
+		t.Run("too long line in "+name, func(t *testing.T) {
+			ts := newScanner(start + strings.Repeat("x", bufio.MaxScanTokenSize) + "\nbar")
+			err := ts.Each(func(tok textscan.Token) {})
+			assert.True(t, errors.Is(err, bufio.ErrTooLong))
+			assert.ErrMsg(t, err, "read line 3: bufio.Scanner: token too long")
+		})
+
+		t.Run("reader error in "+name, func(t *testing.T) {
+			ts := newScanner(io.MultiReader(strings.NewReader(start), iotest.ErrReader(io.ErrUnexpectedEOF)))
+			err := ts.Each(func(tok textscan.Token) {})
+			assert.True(t, errors.Is(err, io.ErrUnexpectedEOF))
+		})
+
+		t.Run("end of input in "+name, func(t *testing.T) {
+			err := newScanner(start).Each(func(tok textscan.Token) {})
+			assert.ErrSubMsg(t, err, "not end of multi")
+		})
+	}
 }

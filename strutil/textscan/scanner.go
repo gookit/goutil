@@ -140,7 +140,10 @@ func (s *TextScanner) matchToken(text string) (ok bool) {
 		if tok != nil {
 			if tok.HasMore() {
 				if err := tok.ScanMore(s); err != nil {
-					s.err = ErrScan{Msg: err.Error(), Line: s.line, Text: text}
+					// keep the read error set by ScanNext, it is why the end was not found.
+					if s.err == nil {
+						s.err = ErrScan{Msg: err.Error(), Line: s.line, Text: text}
+					}
 					return false
 				}
 			}
