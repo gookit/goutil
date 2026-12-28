@@ -14,6 +14,62 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`arrutil.IsSubList`** (`ContainsAll`/`IsParent`) rescanned the list for every value; for a list of at least 512
+  items and a batch of at least 128 (no larger than the list) it now tracks the remaining distinct
+  values in a map, keeping short checks allocation-free ([#476](https://github.com/gookit/goutil/pull/476)).
+- **`strutil.ParseSizeRange`** with `ParseSizeOpt.OneAsMax` returned the single size as the minimum
+  and the maximum (`"1KB"` gave 1024, 1024), so the option matched exactly 1KB instead of sizes up to
+  1KB. Only `max` is set now and `min` is 0, like `<1KB`, `-1KB` and `~1KB`; this is a behaviour change
+  for callers that relied on `min == max` ([#475](https://github.com/gookit/goutil/pull/475)).
+- **`errorx/panics.IsNil`/`NotNil`** compared the value with `nil`, so a nil pointer, map or slice
+  held in an `any` was not counted as nil. They use `checkfn.IsNil` now, the same check `x/assert`
+  uses; untyped nil and non-nillable values behave as before
+  ([#474](https://github.com/gookit/goutil/pull/474)).
+- **`strutil.SnakeCase`** with a multi-character separator compared only the previous character with
+  the separator and `TrimLeft` trimmed single characters, so `SnakeCase("User::Name", "::")` gave
+  `user::::name` and `SnakeCase("-userName", "->")` lost the leading `-`. It checks whether the
+  output ends with the full separator and trims only complete separators now; an empty separator is
+  skipped ([#473](https://github.com/gookit/goutil/pull/473)).
+- **README** list: the `encodes` package link points to `x/encodes`
+  ([#472](https://github.com/gookit/goutil/pull/472)).
+- **`cflag`** never called `FlagArg.Validator` although the README documents argument validators.
+  `Parse` calls it for each input value (and once per value for an arrayed argument) now; it is not
+  called for an optional argument without input ([#471](https://github.com/gookit/goutil/pull/471)).
+- **`timex.Elapsed`** negated the minimum duration to pick the unit, which stays negative after
+  negation, so the minimum duration fell through to microseconds (`-9223372036854776.00µs`). It uses
+  `Duration.Abs()` for the unit and keeps the signed duration, giving `-2562047.79hrs`
+  ([#470](https://github.com/gookit/goutil/pull/470)).
+- **`textutil.StrVarRenderer`** panicked on an empty function argument (`${join($a, $b)}` with an
+  empty variable) or a lone quote, and split a comma inside quotes (`'a, b'`). An empty argument is
+  passed as `""`, commas inside quotes stay in one argument and a lone quote no longer panics
+  ([#469](https://github.com/gookit/goutil/pull/469)).
+- **`mathutil.DivInt`** computed `float64(a)/float64(b)` and rounded it, so large integers lost
+  precision and ties could round wrong (`DivInt(int64(1<<53), 1<<54+1)` gave 1). It uses the integer
+  quotient and remainder, rounds ties away from zero and keeps the old float conversion for division
+  by zero and results outside the `int` range ([#468](https://github.com/gookit/goutil/pull/468)).
+- **`dump`** package functions shared one `Dumper` whose print state (depth, indent, visited, output)
+  lived in fields, so concurrent calls returned wrong text or panicked. Each call prints with its own
+  state and a copy of the options now, and no longer goes through `ccolor.Fprint`/`Fprintf`
+  ([#467](https://github.com/gookit/goutil/pull/467)).
+- **`strutil.RuneWidth`** returns 1 directly for printable ASCII (`' '` to `'~'`), skipping the
+  Unicode table lookups; the result does not change
+  ([#466](https://github.com/gookit/goutil/pull/466)).
+- **`cmdr.Cmd.Copy`** copied the wrapper but both shared the same `exec.Cmd`, so setting new args
+  changed the source command and the copies could not be run after each other. `Copy` also copies
+  the `exec.Cmd` and the `Vars` map, clips the `Env` capacity and binds the context cancel to the new
+  command (a custom `Cancel` func is not copied; copy a command before running it)
+  ([#465](https://github.com/gookit/goutil/pull/465)).
+- **`timex.Time.Format`** used the empty `Layout` of a decoded or zero `Time`, so `Datetime()`
+  returned `""`. It falls back to `DefaultLayout` when there is neither an argument nor a `Layout`
+  ([#464](https://github.com/gookit/goutil/pull/464)).
+- **`fsutil.PathExists`** returned true for a path below a regular file on Linux and macOS because
+  `ENOTDIR` is not covered by `os.IsNotExist` (`"go.mod/foo"`), which also broke `SearchNameUp`
+  started from a file. `ENOTDIR` now counts as "does not exist"; other errors still return true
+  ([#463](https://github.com/gookit/goutil/pull/463)).
+- **`fsutil.Unzip`** rejected any zip entry whose name contained `..`, so valid names such as
+  `archive..txt` or `docs/v1..2/readme.txt` failed. It checks the cleaned path with `filepath.Rel`
+  now and rejects only entries that escape the target directory
+  ([#462](https://github.com/gookit/goutil/pull/462)).
 - **`timex` `AddHour`/`SubHour`/`AddMinutes`/`SubMinutes`** multiplied the offset by 3600/60 in an `int`
   first, so a large offset overflowed on 32-bit builds (`AddHour(600_000)` moved the clock back by
   `593046h28m16s`) and `SubSeconds(math.MinInt32)` went the wrong way. The offsets are converted to
