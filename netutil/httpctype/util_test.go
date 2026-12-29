@@ -35,3 +35,23 @@ func TestToKind(t *testing.T) {
 		return ""
 	}))
 }
+
+func TestToKindMediaType(t *testing.T) {
+	for _, tt := range []struct{ header, want string }{
+		{"Application/JSON; charset=UTF-8", httpctype.KindJSON},
+		{"application/X-WWW-Form-Urlencoded", httpctype.KindForm},
+		{"multipart/Form-Data; boundary=AaB", httpctype.KindFormData},
+		{"text/XML", httpctype.KindXML},
+		{`application/xml; profile="https://example.org/json"`, httpctype.KindXML},
+	} {
+		t.Run(tt.header, func(t *testing.T) {
+			assert.Eq(t, tt.want, httpctype.ToKind(tt.header, ""))
+		})
+	}
+
+	const header = `Text/Plain; profile="https://example.org/json"`
+	got := httpctype.ToKindWithFunc(header, func(original string) string {
+		return original
+	})
+	assert.Eq(t, header, got)
+}
