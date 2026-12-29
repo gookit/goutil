@@ -115,7 +115,7 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 					break
 				}
 				tmpV := rv.MapIndex(rftK)
-				if !tmpV.IsValid() {
+				if !tmpV.IsValid() || isNilAny(tmpV) {
 					var sliVal reflect.Value
 					if isLast {
 						sliTyp := reflect.SliceOf(nv.Type())
@@ -256,7 +256,8 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 				err = fmt.Errorf("cannot set key %q to a %s", key, rv.Type())
 				break
 			}
-			if tmpV := rv.MapIndex(rftK); tmpV.IsValid() {
+			// a nil value holds nothing yet, it is filled like a missing key
+			if tmpV := rv.MapIndex(rftK); tmpV.IsValid() && !isNilAny(tmpV) {
 				var isPtr bool
 				// get real type: any -> map
 				tmpV, isPtr = getRealVal(tmpV)
@@ -374,6 +375,11 @@ func setMapByKeys(rv reflect.Value, keys []string, nv reflect.Value) (err error)
 		}
 	}
 	return
+}
+
+// isNilAny reports whether rv is a nil interface value, eg: a JSON null
+func isNilAny(rv reflect.Value) bool {
+	return rv.Kind() == reflect.Interface && rv.IsNil()
 }
 
 // setSliceElemByKeys sets the value by the remaining keys in the map at index idx
