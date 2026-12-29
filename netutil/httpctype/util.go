@@ -15,24 +15,29 @@ func ToKind(cType, defaultType string) string {
 
 // ToKindWithFunc match base kind name by content-type, with a fallback func
 func ToKindWithFunc(cType string, fbFunc func(cType string) string) string {
+	// Media types are case-insensitive. Parameters can contain unrelated
+	// values such as a profile URL ending in /json.
+	mediaType, _, _ := strings.Cut(cType, ";")
+	mediaType = strings.ToLower(mediaType)
+
 	// JSON body request: "application/json"
-	if strings.Contains(cType, "/json") {
+	if strings.Contains(mediaType, "/json") {
 		return KindJSON
 	}
 
 	// basic POST form data binding. content type: "application/x-www-form-urlencoded"
-	if strings.Contains(cType, "/x-www-form-urlencoded") {
+	if strings.Contains(mediaType, "/x-www-form-urlencoded") {
 		return KindForm
 	}
 
 	// contains file uploaded form: "multipart/form-data" "multipart/mixed"
 	// strings.HasPrefix(mediaType, "multipart/")
-	if strings.Contains(cType, "/form-data") {
+	if strings.Contains(mediaType, "/form-data") {
 		return KindFormData
 	}
 
 	// XML body request: "text/xml"
-	if strings.Contains(cType, "/xml") {
+	if strings.Contains(mediaType, "/xml") {
 		return KindXML
 	}
 
