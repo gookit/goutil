@@ -1,12 +1,15 @@
 package dump_test
 
 import (
+	"bytes"
 	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gookit/goutil/dump"
+	"github.com/gookit/goutil/x/assert"
 )
 
 func isTimeType(v interface{}) bool {
@@ -40,4 +43,25 @@ func TestIssues_200(t *testing.T) {
 		fmt.Println(isTimeType(customRestore.TimeStamp))
 		dump.Print(customRestore)
 	})
+}
+
+func TestDump_sharedPointer(t *testing.T) {
+	type user struct {
+		Name string
+		Next *user
+	}
+	u := &user{Name: "inhere"}
+
+	// the same pointer several times is not a cyclic reference
+	buf := new(bytes.Buffer)
+	dump.NewDumper(buf, 2).WithoutColor().Print([]*user{u, u}, u)
+	assert.NotContains(t, buf.String(), "CYCLIC REFERENCE")
+	assert.Eq(t, 3, strings.Count(buf.String(), `Name: string("inhere")`))
+
+	// a value inside itself still is
+	u.Next = &user{Name: "other", Next: u}
+	buf.Reset()
+	dump.NewDumper(buf, 2).WithoutColor().Print(u)
+	assert.Eq(t, 1, strings.Count(buf.String(), "CYCLIC REFERENCE"))
+	assert.Eq(t, 1, strings.Count(buf.String(), `Name: string("inhere")`))
 }
