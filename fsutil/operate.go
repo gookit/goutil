@@ -310,7 +310,9 @@ func Unzip(archive, targetDir string) (err error) {
 		}
 
 		if file.FileInfo().IsDir() {
-			err = os.MkdirAll(fullPath, file.Mode())
+			// zip.Writer.Create("dir/") stores a directory without the execute
+			// bits. Without them for the owner no file can be created in it.
+			err = os.MkdirAll(fullPath, file.Mode()|0700)
 			if err != nil {
 				return err
 			}
