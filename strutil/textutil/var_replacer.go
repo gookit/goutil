@@ -107,6 +107,7 @@ func (r *VarReplacer) OnNotFound(fn FallbackFn) *VarReplacer {
 // WithFormat custom var template
 func (r *VarReplacer) WithFormat(format string) *VarReplacer {
 	r.Left, r.Right = strutil.QuietCut(strutil.OrElse(format, DefaultVarFormat), ",")
+	r.init = false // Rebuild the matcher and delimiter lengths for the new format.
 	r.Init()
 	return r
 }

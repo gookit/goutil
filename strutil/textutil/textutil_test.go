@@ -106,6 +106,20 @@ func TestRenderSMap(t *testing.T) {
 	assert.Equal(t, "hi {$name}", textutil.RenderSMap("hi {$name}", nil, "{$,}"))
 }
 
+func TestVarReplacer_WithFormat(t *testing.T) {
+	vp := textutil.NewVarReplacer("")
+	const tpl = "{{name}} $user"
+	vars := map[string]string{"name": "Alice", "user": "Bob"}
+
+	vp.WithFormat("$")
+	assert.Equal(t, []string{"user"}, vp.ParseVars(tpl))
+	assert.Equal(t, "{{name}} Bob", vp.RenderSimple(tpl, vars))
+
+	vp.WithFormat("")
+	assert.Equal(t, []string{"name"}, vp.ParseVars(tpl))
+	assert.Equal(t, "Alice $user", vp.Render(tpl, map[string]any{"name": "Alice", "user": "Bob"}))
+}
+
 func TestVarReplacer_ParseVars(t *testing.T) {
 	vp := textutil.NewVarReplacer("")
 	str := "hi {{ name }}, age {{age}}, age {{age }}"
