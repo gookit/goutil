@@ -338,3 +338,17 @@ func TestIssues172(t *testing.T) {
 	assert.NoErr(t, err)
 	assert.Eq(t, [3]int{1, 2, 3}, c.Ints)
 }
+
+func TestInitDefaults_nilSliceElem(t *testing.T) {
+	type Item struct {
+		Name string `default:"inhere"`
+	}
+	type Conf struct {
+		Items []*Item `default:""`
+	}
+
+	c := &Conf{Items: []*Item{nil, {}}}
+	assert.NoErr(t, structs.InitDefaults(c))
+	assert.Nil(t, c.Items[0])
+	assert.Eq(t, "inhere", c.Items[1].Name)
+}
