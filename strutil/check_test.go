@@ -346,6 +346,19 @@ func TestVersionCompare(t *testing.T) {
 	assert.True(t, strutil.VersionCompare("1.0.0-rc.2+b", "1.0.0-rc.1", ">"))
 	assert.True(t, strutil.VersionCompare("1.0.0-rc.1+b", "1.0.0", "<"))
 
+	// SemVer pre-release precedence: numeric identifiers sort before
+	// alphanumeric ones, and a shorter identifier list before a longer one
+	chain := []string{
+		"1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta",
+		"1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0",
+	}
+	for i := 0; i+1 < len(chain); i++ {
+		assert.True(t, strutil.VersionCompare(chain[i], chain[i+1], "<"), chain[i]+"<"+chain[i+1])
+		assert.True(t, strutil.VersionCompare(chain[i+1], chain[i], ">"), chain[i+1]+">"+chain[i])
+	}
+	assert.True(t, strutil.VersionCompare("1.0.0-alpha1", "1.0.0-alpha.1", "="))
+	assert.True(t, strutil.VersionCompare("1.0.0-rc1", "1.0.0-rc.1", "="))
+
 	// empty version does not panic
 	assert.True(t, strutil.VersionCompare("", "1.0", "<"))
 	assert.True(t, strutil.VersionCompare("1.0", "", ">"))
