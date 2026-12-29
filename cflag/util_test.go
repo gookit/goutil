@@ -2,6 +2,7 @@ package cflag_test
 
 import (
 	"flag"
+	"strings"
 	"testing"
 
 	"github.com/gookit/goutil/cflag"
@@ -58,6 +59,11 @@ func TestReplaceShorts(t *testing.T) {
 			"f": "file",
 			"n": "number",
 		}),
+	)
+	longVal := strings.Repeat("a", 80)
+	assert.Eq(t,
+		[]string{"--file=" + longVal},
+		cflag.ReplaceShorts([]string{"-f=" + longVal}, map[string]string{"f": "file"}),
 	)
 	assert.Eq(t,
 		[]string{"--file=./config.ini", "-e", "--", "-n", "23"},
