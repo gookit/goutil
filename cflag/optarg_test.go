@@ -35,6 +35,21 @@ func TestFlagArg_check(t *testing.T) {
 	assert.Eq(t, 1, arg.Index)
 }
 
+func TestFlagArg_bindWithoutValue(t *testing.T) {
+	c := cflag.NewWith("test", "0.2.1", "test desc")
+	c.BindArg(cflag.NewArg("src", "source file", true))
+	c.BindArg(&cflag.FlagArg{Name: "dst", Desc: "target file"})
+
+	assert.NoErr(t, c.Parse([]string{"a.txt", "b.txt"}))
+	assert.Eq(t, "a.txt", c.Arg("src").String())
+	assert.Eq(t, "b.txt", c.Arg("dst").String())
+
+	// an optional arg without input has no value
+	assert.NoErr(t, c.Parse([]string{"a.txt"}))
+	assert.Eq(t, "a.txt", c.Arg("src").String())
+	assert.True(t, c.Arg("dst").IsEmpty())
+}
+
 func TestFlagArg_HelpDesc(t *testing.T) {
 	arg := cflag.NewArg("test", "desc for arg", false)
 	assert.Eq(t, "Desc for arg", arg.HelpDesc())
