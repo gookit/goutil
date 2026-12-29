@@ -144,6 +144,9 @@ func ToStringWith(in any, optFns ...ConvOptionFn) (str string, err error) {
 	case string:
 		str = value
 	case *string:
+		if value == nil {
+			return ToStringWith(nil, optFns...)
+		}
 		str = *value
 	case []byte:
 		str = string(value)

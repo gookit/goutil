@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gookit/goutil/internal/comfunc"
 	"github.com/gookit/goutil/strutil"
 	"github.com/gookit/goutil/x/assert"
 )
@@ -358,4 +359,17 @@ func TestToByteSize(t *testing.T) {
 	size, err := strutil.ToByteSize("invalid")
 	assert.Err(t, err)
 	assert.Eq(t, uint64(0), size)
+}
+
+func TestToString_nilStringPtr(t *testing.T) {
+	var sp *string
+
+	assert.Eq(t, "", strutil.SafeString(sp))
+	str, err := strutil.ToString(sp)
+	assert.NoErr(t, err)
+	assert.Eq(t, "", str)
+
+	// treated like a plain nil by the options
+	_, err = strutil.ToStringWith(sp, func(opt *comfunc.ConvOption) { opt.NilAsFail = true })
+	assert.Err(t, err)
 }
