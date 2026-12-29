@@ -298,14 +298,23 @@ func Unzip(archive, targetDir string) (err error) {
 	}
 
 	for _, file := range reader.File {
-		fullPath := filepath.Join(targetDir, file.Name)
+		joinedPath := filepath.Join(targetDir, file.Name)
 
 		// Reject entries that escape targetDir, but allow ".." inside a
 		// file or directory name (eg: "archive..txt", "v1..2/readme.txt")
 		// and paths that stay inside after cleaning (eg: "a/../b.txt").
-		relPath, err := filepath.Rel(targetDir, fullPath)
+		relPath, err := filepath.Rel(targetDir, joinedPath)
 		if err != nil || relPath == ".." ||
 			strings.HasPrefix(relPath, ".."+string(filepath.Separator)) {
+			return fmt.Errorf("illegal file path in zip: %v", file.Name)
+		}
+
+		// Rebuild the extraction path from a rooted clean name. The leading
+		// separator keeps every entry relative to targetDir (CodeQL recognizes
+		// this filepath.Clean form as sanitizing the archive entry name).
+		cleanName := filepath.Clean("/" + file.Name)
+		fullPath := filepath.Join(targetDir, strings.TrimPrefix(cleanName, string(filepath.Separator)))
+		if filepath.Clean(joinedPath) != filepath.Clean(fullPath) {
 			return fmt.Errorf("illegal file path in zip: %v", file.Name)
 		}
 
