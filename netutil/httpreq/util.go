@@ -184,15 +184,30 @@ func ToQueryValues(data any) url.Values {
 		}
 	case map[string]any:
 		for k, v := range typData {
-			uv.Add(k, strutil.QuietString(v))
+			for _, s := range anyToQueryStrings(v) {
+				uv.Add(k, s)
+			}
 		}
 	}
 	return uv
 }
 
+// anyToQueryStrings returns one string for each item of a slice or array, and one string for other values.
+func anyToQueryStrings(v any) []string {
+	// []byte and types with a String() method are one value.
+	if s, err := strutil.ToString(v); err == nil {
+		return []string{s}
+	}
+
+	if ss, err := arrutil.ToStrings(v); err == nil {
+		return ss
+	}
+	return []string{strutil.QuietString(v)}
+}
+
 // MergeURLValues merge url.Values by overwrite.
 //
-// values support: url.Values, map[string]string, map[string][]string
+// values support: url.Values, map[string]string, map[string][]string, map[string]any
 func MergeURLValues(uv url.Values, values ...any) url.Values {
 	if uv == nil {
 		uv = make(url.Values)
@@ -206,7 +221,7 @@ func MergeURLValues(uv url.Values, values ...any) url.Values {
 			}
 		case map[string]any:
 			for k, v := range tv {
-				uv[k] = arrutil.AnyToStrings(v)
+				uv[k] = anyToQueryStrings(v)
 			}
 		case map[string]string:
 			for k, v := range tv {
