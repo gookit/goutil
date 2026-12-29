@@ -92,11 +92,7 @@ func WriteData(filePath string, data any, fileFlag ...int) (int, error) {
 //	fsutil.PutContents(filePath, contents, fsutil.FsCWAFlags) // append write
 //	fsutil.Must2(fsutil.PutContents(filePath, contents)) // panic on error
 func PutContents(filePath string, data any, fileFlag ...int) (int, error) {
-	f, err := QuickOpenFile(filePath, basefn.FirstOr(fileFlag, FsCWTFlags))
-	if err != nil {
-		return 0, err
-	}
-	return WriteOSFile(f, data)
+	return writeFile(filePath, data, DefaultFilePerm, basefn.FirstOr(fileFlag, FsCWTFlags))
 }
 
 // WriteFile create file and write contents to file, can set perm for a file.
@@ -109,14 +105,34 @@ func PutContents(filePath string, data any, fileFlag ...int) (int, error) {
 //
 //	fsutil.WriteFile(filePath, contents, fsutil.DefaultFilePerm, fsutil.FsCWAFlags)
 func WriteFile(filePath string, data any, perm os.FileMode, fileFlag ...int) error {
-	flag := basefn.FirstOr(fileFlag, FsCWTFlags)
-	f, err := OpenFile(filePath, flag, perm)
-	if err != nil {
-		return err
+	_, err := writeFile(filePath, data, perm, basefn.FirstOr(fileFlag, FsCWTFlags))
+	return err
+}
+
+func writeFile(filePath string, data any, perm os.FileMode, flag int) (int, error) {
+	var srcInfo os.FileInfo
+	src, ok := data.(*os.File)
+	if ok && flag&os.O_TRUNC != 0 {
+		var err error
+		srcInfo, err = src.Stat()
+		if err != nil {
+			return 0, err
+		}
+		// Defer truncation until we can compare the open files.
+		flag &^= os.O_TRUNC
 	}
 
-	_, err = WriteOSFile(f, data)
-	return err
+	f, err := OpenFile(filePath, flag, perm)
+	if err != nil {
+		return 0, err
+	}
+	if srcInfo != nil {
+		if err := truncateIfDistinct(f, srcInfo, src.Name()); err != nil {
+			_ = f.Close()
+			return 0, err
+		}
+	}
+	return WriteOSFile(f, data)
 }
 
 // WriteOSFile write data to give os.File, then close file.
@@ -168,6 +184,14 @@ func CopyFile(srcPath, dstPath string) error {
 	}
 	defer dstFile.Close()
 
+	if err := truncateIfDistinct(dstFile, srcInfo, srcPath); err != nil {
+		return err
+	}
+	_, err = io.Copy(dstFile, srcFile)
+	return err
+}
+
+func truncateIfDistinct(dstFile *os.File, srcInfo os.FileInfo, srcPath string) error {
 	dstInfo, err := dstFile.Stat()
 	if err != nil {
 		return err
@@ -176,13 +200,9 @@ func CopyFile(srcPath, dstPath string) error {
 		return fmt.Errorf("fsutil: source and destination refer to the same file: %s", srcPath)
 	}
 	if dstInfo.Mode().IsRegular() {
-		if err := dstFile.Truncate(0); err != nil {
-			return err
-		}
+		return dstFile.Truncate(0)
 	}
-
-	_, err = io.Copy(dstFile, srcFile)
-	return err
+	return nil
 }
 
 // MustCopyFile copy file to another path.
