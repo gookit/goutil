@@ -14,6 +14,46 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`structs.InitDefaults`** panicked with `reflect: call of reflect.Value.Type on zero Value` when a
+  slice of struct pointers held a nil element (for example a JSON `null`), because it walked the zero
+  `reflect.Value`; nil elements are skipped and stay nil while the other elements get their defaults
+  ([#487](https://github.com/gookit/goutil/pull/487)).
+- **`maputil.SetByPath`/`SetByKeys`** could not set a path below a key whose value is a nil `any`
+  (JSON `null` or an empty YAML key such as `db:`), failing with `map item type is invalid` or
+  `cannot set sub by index`. A nil interface value is filled in like a missing key now; typed nil
+  values behave as before ([#486](https://github.com/gookit/goutil/pull/486)).
+- **`strutil.VersionCompare`** collapsed a pre-release suffix into one rank and number, so dotted
+  SemVer identifiers were lost and `1.0.0-alpha.beta` sorted before `1.0.0-alpha.1` and
+  `1.0.0-alpha`. Identifiers are compared one by one now: numeric before alphanumeric, a shorter
+  list before a longer one, a trailing number split off (`rc1` equals `rc.1`), while an unknown
+  first identifier still sorts before `alpha` and build metadata is ignored
+  ([#485](https://github.com/gookit/goutil/pull/485)).
+- **`cflag.BindArg`** panicked on an argument from `NewArg` or a `&FlagArg{...}` literal because its
+  embedded `Value` was nil; `FlagArg.check` creates an empty `Value` when none is set
+  ([#484](https://github.com/gookit/goutil/pull/484)).
+- **`strutil/textscan`** returned "not end of multi line value" or "not end of multi-line comments"
+  over the scanner's read error when a line longer than 64 KB or a reader failure stopped a
+  multi-line value or `/* */` comment. `matchToken` keeps the error already set by `ScanNext`, and
+  a later parse also keeps the first error ([#483](https://github.com/gookit/goutil/pull/483)).
+- **`dump`** marked every printed struct, slice and interface as visited and never removed the mark,
+  so the same pointer used in several places was printed as `(!CYCLIC REFERENCE!)`. The mark is
+  removed after the value is printed, so only a value inside itself is reported as cyclic
+  ([#481](https://github.com/gookit/goutil/pull/481)).
+- **`netutil/httpreq`** dropped numbers and booleans from a `map[string]any` query value in
+  `MergeURLValues` (`page: 2` became an empty list) and encoded slices differently from
+  `ToQueryValues` (`ids=[1 2]` vs `ids=1&ids=2`). Both use one helper now: slices and arrays yield
+  one value per element, while `[]byte` and values with a `String()` method stay one value
+  ([#480](https://github.com/gookit/goutil/pull/480)).
+- **`fsutil.Unzip`** created a directory entry with the mode stored in the zip, which may lack the
+  execute bits (`zip.Writer.Create("docs/")`), so a normal user could not write files into it. The
+  owner read, write and execute bits are always added for directory entries now
+  ([#479](https://github.com/gookit/goutil/pull/479)).
+- **`cflag.ReplaceShorts`** left arguments longer than 64 characters unchanged, so a short option
+  with a long value (`-c=<token>`) was not recognized. The length check is removed
+  ([#478](https://github.com/gookit/goutil/pull/478)).
+- **`strutil.ToString`/`SafeString`** panicked on a nil `*string` because `ToStringWith` dereferenced
+  it. A nil `*string` is handled like a plain nil now: empty string, or an error with `NilAsFail`
+  ([#477](https://github.com/gookit/goutil/pull/477)).
 - **`arrutil.IsSubList`** (`ContainsAll`/`IsParent`) rescanned the list for every value; for a list of at least 512
   items and a batch of at least 128 (no larger than the list) it now tracks the remaining distinct
   values in a map, keeping short checks allocation-free ([#476](https://github.com/gookit/goutil/pull/476)).
