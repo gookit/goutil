@@ -14,6 +14,19 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`structs.SetValues`** with `WithParseDefault` skipped the `default` tag values when the input data
+  map was nil or empty (and for a sub-struct given an empty map). Empty data still runs the
+  default-value pass when `ParseDefault` is enabled now, and existing field values are kept
+  ([#490](https://github.com/gookit/goutil/pull/490)).
+- **`textutil.VarReplacer.WithFormat`** changed the delimiters but kept the compiled matcher and
+  delimiter lengths from the previous format, so a reused replacer with `WithFormat("$")` still found
+  `{{name}}` and missed `$user`. `WithFormat` resets the init flag so `Init` rebuilds the matcher and
+  lengths for the new format ([#489](https://github.com/gookit/goutil/pull/489)).
+- **`netutil/httpctype.ToKindWithFunc`** searched the whole `Content-Type` header case-sensitively, so
+  `Application/JSON; charset=UTF-8` was not detected and a form parameter such as
+  `profile="https://example.org/json"` matched JSON instead. It cuts the media type before `;` and
+  lowercases it now; the fallback still receives the original header
+  ([#488](https://github.com/gookit/goutil/pull/488)).
 - **`structs.InitDefaults`** panicked with `reflect: call of reflect.Value.Type on zero Value` when a
   slice of struct pointers held a nil element (for example a JSON `null`), because it walked the zero
   `reflect.Value`; nil elements are skipped and stay nil while the other elements get their defaults
