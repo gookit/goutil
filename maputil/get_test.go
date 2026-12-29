@@ -467,6 +467,20 @@ func TestGetByPathKeys(t *testing.T) {
 	})
 }
 
+func TestGetByPathWildcardNullRecords(t *testing.T) {
+	var mp map[string]any
+	// Belote needs four players. One is missing and one is anonymous.
+	err := jsonutil.DecodeString(`{"players":[{"name":"Dad"},null,{},{"name":"Joro"}]}`, &mp)
+	assert.NoErr(t, err)
+
+	names, ok := maputil.GetByPath("players.*.name", mp)
+	assert.True(t, ok)
+	assert.Eq(t, []any{"Dad", "Joro"}, names)
+
+	_, ok = maputil.GetFromAny("*.name", []any{nil, nil})
+	assert.False(t, ok)
+}
+
 // https://github.com/gookit/goutil/issues/109
 func TestIssues_109(t *testing.T) {
 	mp := make(map[string]any)
