@@ -213,18 +213,19 @@ type ParseRangeOpt struct {
 }
 
 func ensureOpt(opt *ParseRangeOpt) *ParseRangeOpt {
-	if opt == nil {
-		opt = &ParseRangeOpt{BaseTime: time.Now(), SepChar: '~'}
-	} else {
-		if opt.BaseTime.IsZero() {
-			opt.BaseTime = time.Now()
-		}
-		if opt.SepChar == 0 {
-			opt.SepChar = '~'
-		}
+	// use a copy, the caller may use the options again for a later call.
+	cp := ParseRangeOpt{}
+	if opt != nil {
+		cp = *opt
 	}
 
-	return opt
+	if cp.BaseTime.IsZero() {
+		cp.BaseTime = time.Now()
+	}
+	if cp.SepChar == 0 {
+		cp.SepChar = '~'
+	}
+	return &cp
 }
 
 // ParseRange parse time range expression string to time.Time range.
