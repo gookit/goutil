@@ -359,7 +359,12 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 			// print key name
 			if !key.CanInterface() {
 				// d.printf("<cyan>%s</>: ", key.String())
-				d.printf("%s: ", key.String())
+				if key.Kind() == reflect.String {
+					d.printf("%s: ", key.String())
+				} else {
+					// fmt prints the value held by the reflect.Value
+					d.printf("%#v: ", key)
+				}
 			} else {
 				d.printf("%#v: ", key.Interface())
 			}
