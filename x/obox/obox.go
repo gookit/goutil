@@ -27,7 +27,8 @@ type entry struct {
 	value    any
 	lifetime Lifetime
 	factory  func() any
-	created  bool // for Lazy mode, mark if already created
+	created  bool       // for Lazy mode, mark if already created
+	mu       sync.Mutex // for Lazy mode, protects value and created
 }
 
 // Option configures the entry
@@ -109,7 +110,9 @@ func Get[T any](name string) (T, error) {
 			val = e.value
 		}
 	case LifetimeLazy:
-		defaultContainer.mu.Lock()
+		// lock the entry only, the factory may Get other dependencies
+		e.mu.Lock()
+		defer e.mu.Unlock()
 		if !e.created {
 			if e.factory != nil {
 				e.value = e.factory()
@@ -117,7 +120,6 @@ func Get[T any](name string) (T, error) {
 			e.created = true
 		}
 		val = e.value
-		defaultContainer.mu.Unlock()
 	}
 
 	result, ok := val.(T)

@@ -149,6 +149,64 @@ func TestLazy(t *testing.T) {
 	assert.True(t, got1 == got2, "lazy should return same instance")
 }
 
+func TestLazyGetOther(t *testing.T) {
+	Reset()
+
+	Set[*testService]("db", nil, Lazy(func() any {
+		return &testService{name: "db"}
+	}))
+	Set[*testService]("svc", nil, Lazy(func() any {
+		return &testService{name: "svc+" + MustGet[*testService]("db").name}
+	}))
+
+	got, err := Get[*testService]("svc")
+	assert.NoErr(t, err)
+	assert.Eq(t, "svc+db", got.name)
+}
+
+func TestLazyFactoryPanic(t *testing.T) {
+	Reset()
+
+	callCount := 0
+	Set[*testService]("svc", nil, Lazy(func() any {
+		callCount++
+		if callCount == 1 {
+			panic("not ready")
+		}
+		return &testService{name: "lazy"}
+	}))
+
+	assert.Panics(t, func() {
+		_, _ = Get[*testService]("svc")
+	})
+
+	got, err := Get[*testService]("svc")
+	assert.NoErr(t, err, "should not be blocked after the factory panicked")
+	assert.Eq(t, "lazy", got.name)
+}
+
+func TestLazyConcurrentGet(t *testing.T) {
+	Reset()
+
+	callCount := 0
+	Set[*testService]("svc", nil, Lazy(func() any {
+		callCount++
+		return &testService{name: "lazy"}
+	}))
+
+	var wg sync.WaitGroup
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = Get[*testService]("svc")
+		}()
+	}
+
+	wg.Wait()
+	assert.Eq(t, 1, callCount, "factory should be called only once")
+}
+
 func TestHas(t *testing.T) {
 	Reset()
 
