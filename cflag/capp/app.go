@@ -310,7 +310,7 @@ func (a *App) init() {
 }
 
 func (a *App) findCmd(name string) (*Cmd, bool) {
-	if name[0] == '-' {
+	if name == "" || name[0] == '-' {
 		return nil, false
 	}
 
