@@ -130,6 +130,13 @@ func StructToMap(st any, optFns ...MapOptFunc) (map[string]any, error) {
 		fn(opt)
 	}
 
+	// private fields can only be read from an addressable value, so use a copy.
+	if opt.ExportPrivate && !obj.CanAddr() {
+		cp := reflect.New(obj.Type()).Elem()
+		cp.Set(obj)
+		obj = cp
+	}
+
 	_, err := structToMap(obj, opt, mp)
 	return mp, err
 }
