@@ -281,6 +281,9 @@ func (s *Booleans) Set(value string) error {
 // IsRepeatable on input
 func (s *Booleans) IsRepeatable() bool { return true }
 
+// IsBoolFlag allows to use the option without a value. eg: -v
+func (s *Booleans) IsBoolFlag() bool { return true }
+
 // EnumString limit input value is in the enum list.
 // implemented flag.Value interface
 //
