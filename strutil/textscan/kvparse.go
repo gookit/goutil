@@ -322,10 +322,9 @@ func (m *CommentsMatcher) Match(text string, prev Token) (Token, error) {
 		tok.comments = []string{text}
 	}
 
+	// the previous comment lines go before the current one
 	if IsKindToken(TokComments, prev) {
-		if err := tok.MergeSame(prev); err != nil {
-			return nil, err
-		}
+		tok.comments = []string{prev.Value(), text}
 	}
 
 	return tok, nil
@@ -427,6 +426,10 @@ func (t *CommentToken) MergeSame(tok Token) error {
 	}
 
 	if tok.Kind() == t.Kind() {
+		// a single line comment has its text in value
+		if len(t.comments) == 0 && t.value != "" {
+			t.comments = append(t.comments, t.value)
+		}
 		t.comments = append(t.comments, tok.Value())
 		return nil
 	}
