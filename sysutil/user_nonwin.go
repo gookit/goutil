@@ -9,6 +9,12 @@ import (
 	"github.com/gookit/goutil/strutil"
 )
 
+// can be replaced on testing
+var (
+	setuid = syscall.Setuid
+	setgid = syscall.Setgid
+)
+
 // IsAdmin Determine whether the current user is an administrator(root)
 func IsAdmin() bool {
 	return os.Getuid() == 0
@@ -31,11 +37,13 @@ func ChangeUserUidGid(newUID int, newGid int) error {
 // ChangeUserUIDGid change work user by new username uid,gid
 func ChangeUserUIDGid(newUID int, newGid int) (err error) {
 	if newUID > 0 {
-		err = syscall.Setuid(newUID)
+		// update group id first, it is not allowed anymore after switched to a normal user.
+		if newGid > 0 {
+			err = setgid(newGid)
+		}
 
-		// update group id
-		if err == nil && newGid > 0 {
-			err = syscall.Setgid(newGid)
+		if err == nil {
+			err = setuid(newUID)
 		}
 	}
 	return
