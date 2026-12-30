@@ -143,7 +143,14 @@ func (o *Option) WithData(data any) *Option {
 // Allow type:
 //   - string, []byte, map[string][]string/url.Values, io.Reader(eg: bytes.Buffer, strings.Reader)
 func (o *Option) AnyBody(data any) *Option {
-	o.Body = ToRequestBody(data, o.ContentType)
+	cType := o.ContentType
+	if cType == "" {
+		// the client sends its default Content-Type header, so the body must match it.
+		cli := basefn.OrValue(o.cli != nil, o.cli, std)
+		cType = cli.headerMap[httpctype.Key]
+	}
+
+	o.Body = ToRequestBody(data, cType)
 	return o
 }
 

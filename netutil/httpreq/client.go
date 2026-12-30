@@ -197,7 +197,7 @@ func (h *Client) Get(url string, optFns ...OptionFn) (*http.Response, error) {
 
 // Post send POST request with options, return http response
 func (h *Client) Post(url string, data any, optFns ...OptionFn) (*http.Response, error) {
-	opt := NewOption(optFns).WithMethod(http.MethodPost).AnyBody(data)
+	opt := NewOption(optFns).WithClient(h).WithMethod(http.MethodPost).AnyBody(data)
 	return h.SendWithOpt(url, opt)
 }
 
@@ -209,7 +209,7 @@ func (h *Client) PostJSON(url string, data any, optFns ...OptionFn) (*http.Respo
 
 // Put send PUT request with options, return http response
 func (h *Client) Put(url string, data any, optFns ...OptionFn) (*http.Response, error) {
-	opt := NewOption(optFns).WithMethod(http.MethodPut).AnyBody(data)
+	opt := NewOption(optFns).WithClient(h).WithMethod(http.MethodPut).AnyBody(data)
 	return h.SendWithOpt(url, opt)
 }
 
