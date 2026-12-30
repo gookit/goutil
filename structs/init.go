@@ -170,7 +170,8 @@ func initDefaults(rv reflect.Value, opt *InitOptions, envPrefix string) error {
 			}
 
 			fv = fv.Elem()
-			if fv.Kind() == reflect.Struct {
+			// time.Time is a struct, but its default value is a string.
+			if fv.Kind() == reflect.Struct && !reflects.IsTimeType(fv.Type()) {
 				if err := initDefaults(fv, opt, childPrefixVar); err != nil {
 					return err
 				}
