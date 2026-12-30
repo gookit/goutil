@@ -3,6 +3,7 @@ package cmdr_test
 import (
 	"context"
 	"fmt"
+	"os/exec"
 	"testing"
 	"time"
 
@@ -95,4 +96,33 @@ func TestCmd_Copy_withContext(t *testing.T) {
 	start := time.Now()
 	assert.Err(t, cmdr.CmdWithCtx(ctx, "sleep", "1").Copy("10").Run())
 	assert.True(t, time.Since(start) < 5*time.Second)
+}
+
+func TestCmd_WithBin(t *testing.T) {
+	goBin, err := exec.LookPath("go")
+	assert.NoErr(t, err)
+
+	t.Run("name", func(t *testing.T) {
+		c := cmdr.NewCmd("git", "version").WithBin("go")
+		assert.Eq(t, "go", c.BinName())
+		assert.Eq(t, goBin, c.Path)
+	})
+
+	t.Run("path", func(t *testing.T) {
+		c := cmdr.NewCmd("git", "version").WithBin(goBin)
+		assert.Eq(t, goBin, c.BinName())
+		assert.Eq(t, goBin, c.Path)
+
+		out, err := c.Output()
+		assert.NoErr(t, err)
+		assert.StrContains(t, out, "go version")
+	})
+
+	t.Run("replace a not found bin", func(t *testing.T) {
+		for _, name := range []string{"go", goBin} {
+			out, err := cmdr.NewCmd("cmdr-not-exist", "version").WithBin(name).Output()
+			assert.NoErr(t, err)
+			assert.StrContains(t, out, "go version")
+		}
+	})
 }

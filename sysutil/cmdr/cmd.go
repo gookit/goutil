@@ -127,7 +127,12 @@ func (c *Cmd) lookPath(name string) {
 		if err != nil {
 			goutil.Panicf("cmdr: look %q path error: %v", name, err)
 		}
+	} else {
+		c.Path = name
 	}
+
+	// clear the lookup error of the previous name, otherwise the command can not be started.
+	c.Err = nil
 }
 
 // WithGoCmd and returns the current instance.
