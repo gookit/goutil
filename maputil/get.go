@@ -231,6 +231,10 @@ func getByPathKeys(item any, keys []string) (val any, ok bool) {
 					sl := make([]any, 0, rv.Len())
 					for si := 0; si < rv.Len(); si++ {
 						el := reflects.Indirect(rv.Index(si))
+						// A JSON null has no fields, just like a missing key.
+						if !el.IsValid() {
+							continue
+						}
 						if el.Kind() != reflect.Map {
 							return nil, false
 						}

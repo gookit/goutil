@@ -14,6 +14,8 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`maputil.GetByPath`** lost all matches for paths such as `players.*.name` when a JSON array
+  contained a `null` record. Wildcard lookups now skip the null record and keep the other matches.
 - **`structs.SetValues`** with `WithParseDefault` skipped the `default` tag values when the input data
   map was nil or empty (and for a sub-struct given an empty map). Empty data still runs the
   default-value pass when `ParseDefault` is enabled now, and existing field values are kept
