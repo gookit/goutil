@@ -29,6 +29,7 @@ func WaitCloseSignals(onClose func(sig os.Signal), sigCh ...chan os.Signal) {
 
 	// block until a signal is received.
 	onClose(<-signals)
+	signal.Stop(signals)
 	close(signals)
 }
 
