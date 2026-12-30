@@ -266,13 +266,12 @@ func (t *ValueToken) ScanMore(ts *TextScanner) error {
 			return ErrMLineValueNotEnd
 		}
 
-		// detect value end line
-		if ok, val := t.m.DetectEnd(t.mark, line); ok {
-			t.values = append(t.values, val)
+		// detect value end line. on not end, val is the line without the continue mark
+		end, val := t.m.DetectEnd(t.mark, line)
+		t.values = append(t.values, val)
+		if end {
 			return nil
 		}
-
-		t.values = append(t.values, line)
 	}
 }
 
