@@ -25,12 +25,34 @@ func ReadInput(question string) (string, error) {
 		ccolor.Info.Fprint(Output, question)
 	}
 
-	scanner := bufio.NewScanner(Input)
-	if !scanner.Scan() { // reading
-		return "", scanner.Err()
+	answer, err := readInputLine()
+	if err == io.EOF { // no input
+		err = nil
 	}
+	return answer, err
+}
 
-	return strings.TrimSpace(scanner.Text()), nil
+// readInputLine reads one line from Input. It does not read ahead, so the
+// following lines are still there for the next call. eg: on input is a pipe
+func readInputLine() (string, error) {
+	var line []byte
+	buf := make([]byte, 1)
+
+	for {
+		if _, err := io.ReadFull(Input, buf); err != nil {
+			// the last line may have no line end
+			if err == io.EOF && len(line) > 0 {
+				break
+			}
+			return "", err
+		}
+
+		if buf[0] == '\n' {
+			break
+		}
+		line = append(line, buf[0])
+	}
+	return strings.TrimSpace(string(line)), nil
 }
 
 // ReadLine read first line from user input.
@@ -44,9 +66,7 @@ func ReadLine(question string) (string, error) {
 		ccolor.Info.Fprint(Output, question)
 	}
 
-	reader := bufio.NewReader(Input)
-	answer, _, err := reader.ReadLine()
-	return strings.TrimSpace(string(answer)), err
+	return readInputLine()
 }
 
 // ReadInt read input value as int
