@@ -100,7 +100,8 @@ func ReadFirstRune(question string) (rune, error) {
 //	ok := ReadAsBool("are you OK? [y/N]", false)
 func ReadAsBool(tip string, defVal bool) bool {
 	fChar, err := ReadFirstByte(tip)
-	if err == nil && fChar != 0 {
+	// only a line end: no answer is given
+	if err == nil && fChar != 0 && fChar != '\n' && fChar != '\r' {
 		return ByteIsYes(fChar)
 	}
 	return defVal
