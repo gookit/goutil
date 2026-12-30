@@ -2,7 +2,10 @@ package structs
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
+
+	"github.com/gookit/goutil/reflects"
 )
 
 // Wrapper struct for read or set field value
@@ -70,6 +73,18 @@ func (r *Wrapper) Set(name string, val any) error {
 		return errors.New("can not set value for field: " + name)
 	}
 
-	fv.Set(reflect.ValueOf(val))
+	rv := reflect.ValueOf(val)
+	if !rv.IsValid() { // val is nil
+		if !reflects.CanBeNil(fv.Type()) {
+			return fmt.Errorf("can not set nil to field %s(type %s)", name, fv.Type())
+		}
+		rv = reflect.Zero(fv.Type())
+	}
+
+	if !rv.Type().AssignableTo(fv.Type()) {
+		return fmt.Errorf("can not set %s value to field %s(type %s)", rv.Type(), name, fv.Type())
+	}
+
+	fv.Set(rv)
 	return nil
 }
