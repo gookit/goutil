@@ -536,10 +536,13 @@ func (c *CFlags) bindParsedArgs() error {
 	args := c.Args()
 	argN := len(args) - 1 // max index
 
+	// fix: need reset value to default, on repeat parse
+	for _, arg := range c.bindArgs {
+		arg.V = arg.defVal
+	}
+
 	var lastIdx int
 	for _, arg := range c.bindArgs {
-		// fix: need reset value to default, on repeat parse
-		arg.V = arg.defVal
 		name := arg.Name
 		if arg.Index > argN {
 			if arg.Required {
