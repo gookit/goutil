@@ -166,8 +166,8 @@ func structToMapSeen(obj reflect.Value, opt *MapOptions, mp map[string]any, seen
 				return nil, err
 			}
 
-			name = sMap.Default("name", name)
-			if name == "" || name == "-" { // un-exported field
+			name = sMap.Get("name")
+			if name == "" { // ignored field (e.g. `json:"-"`)
 				continue
 			}
 		}

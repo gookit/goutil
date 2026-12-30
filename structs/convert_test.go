@@ -331,3 +331,19 @@ func TestIssue192(t *testing.T) {
 	assert.NoErr(t, err)
 	dump.P(toMap)
 }
+
+func TestStructToMap_DashTags(t *testing.T) {
+	type User struct {
+		Name     string `json:"name"`
+		Password string `json:"-"`
+		Dash     string `json:"-,"`
+	}
+
+	mp, err := structs.StructToMap(User{
+		Name:     "alice",
+		Password: "secret",
+		Dash:     "dash-val",
+	})
+	assert.NoErr(t, err)
+	assert.Eq(t, map[string]any{"name": "alice", "-": "dash-val"}, mp)
+}
