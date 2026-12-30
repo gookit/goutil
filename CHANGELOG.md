@@ -14,8 +14,59 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`cliutil.Confirm`** returned `false` when the answer was only Enter, even with a `true` default, because the line end (`\n`/`\r`) was treated as a "no" answer. An empty answer now returns the default value
+  ([#516](https://github.com/gookit/goutil/pull/516)).
+- **`cliutil.ReadInput`/`ReadLine`** wrapped `Input` in a `bufio` scanner/reader that could read ahead, so a following line of piped input was lost. Input is read line by line without read-ahead now, so subsequent calls still get the remaining lines
+  ([#515](https://github.com/gookit/goutil/pull/515)).
+- **`sysutil.ChangeUserUIDGid`** called `setuid` before `setgid`, so changing the group failed with `EPERM` after switching to a normal user. The group id is changed first and the user id only runs when that succeeds
+  ([#514](https://github.com/gookit/goutil/pull/514)).
+- **`timex.ParseRange`** filled the default `BaseTime` and `SepChar` into the caller's `ParseRangeOpt`, so reusing the options kept the old base time and separator. It works on a copy now and leaves the caller's options untouched
+  ([#513](https://github.com/gookit/goutil/pull/513)).
+- **`dump`** printed non-string keys of maps in private fields as `Value>` because `key.String()` does not hold the value for int/bool/struct keys. Those keys are formatted with `%#v` now
+  ([#512](https://github.com/gookit/goutil/pull/512)).
+- **`textscan.CommentsDetectEnd`** missed a multi-line comment end followed by spaces or tabs (`*/ `) and treated the rest of the file as comment. It trims trailing whitespace before checking `*/` now
+  ([#511](https://github.com/gookit/goutil/pull/511)).
+- **`textscan`** line continuation kept the trailing backslash on every continued line except the last one. Each continued line drops its continuation mark now; block values in quotes are unchanged
+  ([#510](https://github.com/gookit/goutil/pull/510)).
+- **`textscan`** merging consecutive comment lines lost the earlier lines when the previous token held a single-line comment. All comment lines are kept in order now
+  ([#509](https://github.com/gookit/goutil/pull/509)).
+- **`cflag/capp`** panicked on an empty command name in `RunWithArgs` (`name[0]` on an empty string). An empty name is reported as `input not exists command ""` now
+  ([#508](https://github.com/gookit/goutil/pull/508)).
+- **`cflag.Booleans`** did not implement `IsBoolFlag`, so `-v`/`--verbose` required a value and swallowed the next argument. Boolean flags can be used without a value now
+  ([#507](https://github.com/gookit/goutil/pull/507)).
+- **`cflag`** position arguments kept the values of the previous `Parse` call because values were reset one by one while binding. All bound arguments are reset to their defaults before binding now
+  ([#506](https://github.com/gookit/goutil/pull/506)).
+- **`cmdr.Runner.Reset`** did not clear `Runner.Errs`, so an error of the previous run remained after `Reset`. It starts a new error map now
+  ([#505](https://github.com/gookit/goutil/pull/505)).
+- **`sysutil.ProcessExists`** reported `false` for processes owned by another user (`EPERM`) and treated `pid <= 0` as an existing process group. It treats `EPERM` as existing and returns `false` for `pid <= 0` now
+  ([#504](https://github.com/gookit/goutil/pull/504)).
+- **`sysutil.CurrentShell`** cut the path at the first `.`, so a path such as `/home/john.doe/bin/fish` became `/home/john`. Only a `.exe` suffix is removed now
+  ([#503](https://github.com/gookit/goutil/pull/503)).
+- **`structs.Wrapper.Set`** panicked on a type mismatch and could set a typed nil over a non-nilable field. It returns an error for a mismatched type or a nil value on a non-nilable field now
+  ([#502](https://github.com/gookit/goutil/pull/502)).
+- **`structs.StructToMap`** with `ExportPrivate` could not read private fields of a struct passed by value because the value was not addressable. A copy is made for reading now
+  ([#501](https://github.com/gookit/goutil/pull/501)).
+- **`structs.StructToMap`** panicked or skipped `time.Time` fields using a named type (`type MyTime time.Time`), and could not read unexported time fields with `ExportPrivate`. Both are formatted as RFC3339 now
+  ([#500](https://github.com/gookit/goutil/pull/500)).
+- **`structs.InitDefaults`** panicked when a `default` tag had more items than the target array length. It returns an error now and leaves the array unchanged
+  ([#499](https://github.com/gookit/goutil/pull/499)).
+- **`structs.InitDefaults`** walked into `time.Time` as a normal struct and failed to set a `default` value on a `*time.Time` field. `time.Time` is no longer treated as a nested struct, so the default is parsed into the pointer
+  ([#498](https://github.com/gookit/goutil/pull/498)).
+- **`reflects`** converted values only by kind, so setting a value into a named type (`time.Duration`, `type Level string`) panicked or produced the basic type. `ValueByType` and `ConvSlice` convert to the target named type now
+  ([#497](https://github.com/gookit/goutil/pull/497)).
 - **`maputil.GetByPath`** lost all matches for paths such as `players.*.name` when a JSON array
-  contained a `null` record. Wildcard lookups now skip the null record and keep the other matches.
+  contained a `null` record. Wildcard lookups now skip the null record and keep the other matches
+  ([#496](https://github.com/gookit/goutil/pull/496)).
+- **`strutil.SplitByWhitespace`** returned empty items for leading/trailing whitespace and `[""]` for an empty or all-whitespace string. The input is trimmed and empty items are dropped now
+  ([#495](https://github.com/gookit/goutil/pull/495)).
+- **`syncs.WaitCloseSignals`** closed its signal channel while `os/signal` still registered it, so another signal could panic with `send on closed channel`. Delivery is stopped with `signal.Stop` before closing
+  ([#494](https://github.com/gookit/goutil/pull/494)).
+- **`cmdr.Cmd.WithBin`** with a path changed `Args[0]` but kept the old `Path`, so the previous program still ran. The path is stored and a previous lookup error is cleared now
+  ([#493](https://github.com/gookit/goutil/pull/493)).
+- **`fsutil.PutContents`/`WriteFile`/`SaveFile`/`WriteData`** truncated the destination before reading when the source `*os.File` referred to the same file (same path, hard link or symlink), losing the contents. The truncation is deferred until the files are known to be distinct and a same-file write returns an error now
+  ([#492](https://github.com/gookit/goutil/pull/492)).
+- **`structs.StructToMap`** leaked the value of a field tagged with a bare `json:"-"` under the Go field name, unlike `json:"-,omitempty"`. The field is excluded now
+  ([#491](https://github.com/gookit/goutil/pull/491)).
 - **`structs.SetValues`** with `WithParseDefault` skipped the `default` tag values when the input data
   map was nil or empty (and for a sub-struct given an empty map). Empty data still runs the
   default-value pass when `ParseDefault` is enabled now, and existing field values are kept
