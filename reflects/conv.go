@@ -68,7 +68,7 @@ func ValueByType(val any, typ reflect.Type) (rv reflect.Value, err error) {
 
 	// handle kind: string, bool, intX, uintX, floatX
 	if typ.Kind() == reflect.String || typ.Kind() <= reflect.Float64 {
-		return ConvToKind(val, typ.Kind())
+		return convToNamed(val, typ)
 	}
 
 	// try the auto convert slice type
@@ -198,6 +198,16 @@ func ConvToKind(val any, kind reflect.Kind, fallback ...ConvFunc) (rv reflect.Va
 	return
 }
 
+// convToNamed convert value by the kind of typ, and make sure the result has type typ.
+// ConvToKind() only returns basic types, they cannot be set to a named type. eg: time.Duration
+func convToNamed(val any, typ reflect.Type) (reflect.Value, error) {
+	rv, err := ConvToKind(val, typ.Kind())
+	if err == nil && rv.Type() != typ {
+		rv = rv.Convert(typ)
+	}
+	return rv, err
+}
+
 // ConvSlice make new type slice from old slice, will auto convert element type.
 //
 // TIPs:
@@ -216,7 +226,7 @@ func ConvSlice(oldSlRv reflect.Value, newElemTyp reflect.Type) (rv reflect.Value
 	newSlTyp := reflect.SliceOf(newElemTyp)
 	newSlRv := reflect.MakeSlice(newSlTyp, 0, 0)
 	for i := 0; i < oldSlRv.Len(); i++ {
-		newElemV, err := ValueByKind(oldSlRv.Index(i).Interface(), newElemTyp.Kind())
+		newElemV, err := convToNamed(oldSlRv.Index(i).Interface(), newElemTyp)
 		if err != nil {
 			return reflect.Value{}, err
 		}
