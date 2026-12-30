@@ -292,6 +292,7 @@ func (r *Runner) Reset() *Runner {
 	r.prev = nil
 	r.tasks = make([]*Task, 0)
 	r.idMap = make(map[string]int, 0)
+	r.Errs = make(errorx.ErrMap)
 	return r
 }
 
