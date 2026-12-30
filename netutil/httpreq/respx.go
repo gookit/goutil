@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 
 	"github.com/gookit/goutil/netutil/httpctype"
@@ -54,8 +55,19 @@ func (r *RespX) IsEmptyBody() bool {
 // ContentType get response content type
 func (r *RespX) ContentType() string { return r.Header.Get(httpctype.Key) }
 
-// BodyString get body as string.
-func (r *RespX) String() string { return ResponseToString(r.Response) }
+// String formats the response without consuming the cached body.
+func (r *RespX) String() string {
+	if r.Response == nil || r.Body == nil {
+		return ResponseToString(r.Response)
+	}
+
+	// Grow as we read, even for a HEAD response with a large Content-Length.
+	// Format any partial body and leave the read error cached for later callers.
+	_ = r.readBody(0)
+	resp := *r.Response
+	resp.Body = io.NopCloser(bytes.NewReader(r.bodyBuf.Bytes()))
+	return ResponseToString(&resp)
+}
 
 //
 // ------------------------ read body ------------------------
@@ -65,16 +77,19 @@ func (r *RespX) String() string { return ResponseToString(r.Response) }
 //
 // NOTE: will close the response.Body
 func (r *RespX) ReadBody() error {
+	return r.readBody(r.ContentLength)
+}
+
+func (r *RespX) readBody(size int64) error {
 	if r.bodyBuf != nil {
 		return r.bodyErr
 	}
 
 	// prof: assign memory before read
-	if r.ContentLength > bytes.MinRead {
-		r.bodyBuf = bytes.NewBuffer(make([]byte, 0, r.ContentLength))
-	} else {
-		r.bodyBuf = bytes.NewBuffer(make([]byte, 0, bytes.MinRead))
+	if size < bytes.MinRead {
+		size = bytes.MinRead
 	}
+	r.bodyBuf = bytes.NewBuffer(make([]byte, 0, size))
 
 	// NOTICE: must close resp body.
 	defer r.SafeCloseBody()
