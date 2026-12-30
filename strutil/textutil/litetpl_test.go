@@ -30,6 +30,27 @@ func TestRenderString(t *testing.T) {
 		str := textutil.RenderString(tpl, map[string]any{})
 		assert.Eq(t, "name: guest, age: 18, city: cd", str)
 	})
+
+	t.Run("default value with other pipes", func(t *testing.T) {
+		for tpl, want := range map[string]string{
+			"{{ name | def:guest | upper }}":           "GUEST",
+			"{{ name | default:guest | upFirst }}":     "Guest",
+			"{{ name | upper | def:guest }}":           "guest",
+			"{{ name | def:guest | upper | lcFirst }}": "gUEST",
+			"{{ name | def:guest | def:other }}":       "guest",
+		} {
+			// a missing var renders the same as an empty one
+			assert.Eq(t, want, textutil.RenderString(tpl, map[string]any{}), tpl)
+			assert.Eq(t, want, textutil.RenderString(tpl, map[string]any{"name": ""}), tpl)
+		}
+
+		str := textutil.RenderString("{{ name | def:guest | notExist }}", map[string]any{})
+		assert.Eq(t, `Render var "name" error: template func "notExist" not found`, str)
+
+		// no default value: keep the placeholder
+		str = textutil.RenderString("{{ name | trim | upper }}", map[string]any{})
+		assert.Eq(t, "{{ name | trim | upper }}", str)
+	})
 }
 
 func TestCustomVarFmt(t *testing.T) {
