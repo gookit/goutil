@@ -173,13 +173,8 @@ func structToMapSeen(obj reflect.Value, opt *MapOptions, mp map[string]any, seen
 				return nil, err
 			}
 
-			// A bare "-" tag value parses to no name at all; the
-			// field is excluded, so do not fall back to sf.Name.
-			if _, hasName := sMap["name"]; !hasName {
-				continue
-			}
-			name = sMap.Default("name", name)
-			if name == "" || name == "-" { // un-exported field
+			name = sMap.Get("name")
+			if name == "" { // ignored field (e.g. `json:"-"`)
 				continue
 			}
 		}
