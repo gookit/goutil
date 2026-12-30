@@ -186,7 +186,16 @@ func structToMapSeen(obj reflect.Value, opt *MapOptions, mp map[string]any, seen
 		if fv.Kind() == reflect.Struct {
 			// up: special handle time.Time field value
 			if reflects.IsTimeType(fv.Type()) {
-				mp[name] = fv.Interface().(time.Time).Format(time.RFC3339)
+				if !fv.CanInterface() { // for unexported field
+					if !fv.CanAddr() {
+						continue
+					}
+					fv = reflect.ValueOf(reflects.UnexportedValue(fv))
+				}
+
+				// convert it, the field may use a named type. eg: `type MyTime time.Time`
+				tv := fv.Convert(reflect.TypeOf(time.Time{})).Interface().(time.Time)
+				mp[name] = tv.Format(time.RFC3339)
 				continue
 			}
 
