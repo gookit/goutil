@@ -96,8 +96,8 @@ func CurrentShell(onlyName bool, fallbackShell ...string) (binPath string) {
 		}
 
 		// fix: 去除 .exe 后缀
-		if pos := strings.IndexByte(binPath, '.'); pos > 0 {
-			binPath = binPath[:pos]
+		if ext := filepath.Ext(binPath); strings.EqualFold(ext, ".exe") {
+			binPath = binPath[:len(binPath)-len(ext)]
 		}
 
 		// cache result
