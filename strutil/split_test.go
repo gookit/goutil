@@ -125,6 +125,12 @@ func TestSplitByWhitespace(t *testing.T) {
 
 	ss = strutil.SplitByWhitespace("a\r\nb\tc d")
 	assert.Eq(t, `[]string{"a", "b", "c", "d"}`, fmt.Sprintf("%#v", ss))
+
+	ss = strutil.SplitByWhitespace("  a  b ")
+	assert.Eq(t, `[]string{"a", "b"}`, fmt.Sprintf("%#v", ss))
+
+	assert.Empty(t, strutil.SplitByWhitespace(""))
+	assert.Empty(t, strutil.SplitByWhitespace(" \t\n"))
 }
 
 func TestSubstr(t *testing.T) {

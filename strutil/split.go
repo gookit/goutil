@@ -142,6 +142,11 @@ var whitespaceRegexp = regexp.MustCompile(`\s+`)
 
 // SplitByWhitespace Separate strings by whitespace characters (space, TAB, newline, etc.)
 func SplitByWhitespace(s string) []string {
+	// Trim first so leading/trailing whitespace does not produce empty
+	// items, and an all-whitespace string gives no items at all.
+	if s = strings.TrimSpace(s); s == "" {
+		return nil
+	}
 	return whitespaceRegexp.Split(s, -1)
 }
 
