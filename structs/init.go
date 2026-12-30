@@ -267,6 +267,9 @@ func initDefaultValue(fv reflect.Value, val string, opt *InitOptions) error {
 		valRv, err := reflects.ConvSlice(reflect.ValueOf(ss), fv.Type().Elem())
 		if err == nil {
 			if fv.Kind() == reflect.Array {
+				if valRv.Len() > fv.Len() {
+					return fmt.Errorf("default value %q has %d items, but the array length is %d", val, valRv.Len(), fv.Len())
+				}
 				for i := 0; i < valRv.Len(); i++ {
 					fv.Index(i).Set(valRv.Index(i))
 				}
