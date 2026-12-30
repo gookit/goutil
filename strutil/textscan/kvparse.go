@@ -466,5 +466,5 @@ func (t *CommentToken) ScanMore(ts *TextScanner) error {
 
 // CommentsDetectEnd multi line comments end
 func CommentsDetectEnd(line string) bool {
-	return strings.HasSuffix(line, MultiLineCmtEnd)
+	return strings.HasSuffix(strings.TrimSpace(line), MultiLineCmtEnd)
 }
