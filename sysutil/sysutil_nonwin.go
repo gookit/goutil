@@ -13,5 +13,12 @@ func Kill(pid int, signal syscall.Signal) error {
 
 // ProcessExists check process exists by pid
 func ProcessExists(pid int) bool {
-	return nil == syscall.Kill(pid, 0)
+	// pid <= 0 addresses process groups, not a process
+	if pid <= 0 {
+		return false
+	}
+
+	// EPERM: the process exists, but it belongs to another user
+	err := syscall.Kill(pid, 0)
+	return err == nil || err == syscall.EPERM
 }
