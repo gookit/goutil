@@ -9,12 +9,16 @@ import (
 // ErrUnPadding error
 var ErrUnPadding = errors.New("un-padding decrypted data fail")
 
-// PKCS5Padding input data
+// PKCS5Padding input data. The input is not changed, a new slice is returned.
 func PKCS5Padding(ciphertext []byte, blockSize int) []byte {
 	padding := blockSize - len(ciphertext)%blockSize
 	padText := bytes.Repeat([]byte{byte(padding)}, padding)
 
-	return append(ciphertext, padText...)
+	// don't append to the input: when it is a part of a bigger buffer, the
+	// padding would overwrite the bytes that follow it.
+	padded := make([]byte, 0, len(ciphertext)+padding)
+	padded = append(padded, ciphertext...)
+	return append(padded, padText...)
 }
 
 // PKCS5UnPadding input data.
