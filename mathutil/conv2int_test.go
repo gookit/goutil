@@ -39,20 +39,14 @@ func TestToInt(t *testing.T) {
 	}
 
 	overTests := []any{
-		// case for overflow
-		int64(math.MaxInt32 + 1),
-		uint(math.MaxInt32 + 1),
-		uint32(math.MaxInt32 + 1),
-		uint64(math.MaxInt32 + 1),
-		time.Duration(math.MaxInt32 + 1),
-		json.Number("2147483648"),
+		// case for overflow: above the int range on this platform
+		uint64(math.MaxInt) + 1,
+		json.Number("9223372036854775808"),
 	}
 
 	underTests := []any{
-		// case for underflow: same magnitude below MinInt32
-		int64(math.MinInt32 - 1),
-		time.Duration(math.MinInt32 - 1),
-		json.Number("-2147483649"),
+		// case for underflow: below the int range on this platform
+		json.Number("-9223372036854775809"),
 	}
 
 	// To int
@@ -97,10 +91,10 @@ func TestToInt(t *testing.T) {
 			is.Eq(0, intVal)
 		}
 
-		// the MinInt32 boundary itself still converts
-		intVal, err = mathutil.ToInt(int64(math.MinInt32))
+		// the MinInt boundary itself still converts
+		intVal, err = mathutil.ToInt(int64(math.MinInt))
 		is.Nil(err)
-		is.Eq(math.MinInt32, intVal)
+		is.Eq(math.MinInt, intVal)
 
 		is.Panics(func() {
 			mathutil.MustInt([]int{23})
@@ -501,4 +495,41 @@ func TestToUintFloatOverflow(t *testing.T) {
 	u64Val, err = mathutil.ToUint64(math.Pow(2, 64) - 2048)
 	is.NoErr(err)
 	is.Eq(uint64(18446744073709549568), u64Val)
+}
+
+// The same value must convert the same way whatever type carries it: string
+// and float inputs already convert across the full int range, so integer
+// inputs above MaxInt32 must too on 64-bit platforms.
+func TestToIntAboveInt32Consistency(t *testing.T) {
+	if strconv.IntSize != 64 {
+		t.Skip("3000000000 does not fit in a 32-bit int")
+	}
+	is := assert.New(t)
+	for _, in := range []any{
+		int64(3000000000), uint(3000000000), uint32(3000000000),
+		uint64(3000000000), time.Duration(3000000000),
+		json.Number("3000000000"), "3000000000", float64(3000000000),
+		int64(-3000000000), time.Duration(-3000000000),
+		json.Number("-3000000000"), "-3000000000", float64(-3000000000),
+	} {
+		want := 3000000000
+		if s, ok := in.(string); ok && s[0] == '-' {
+			want = -want
+		}
+		if f, ok := in.(float64); ok && f < 0 {
+			want = -want
+		}
+		if i, ok := in.(int64); ok && i < 0 {
+			want = -want
+		}
+		if d, ok := in.(time.Duration); ok && d < 0 {
+			want = -want
+		}
+		if n, ok := in.(json.Number); ok && len(n) > 0 && n[0] == '-' {
+			want = -want
+		}
+		got, err := mathutil.ToInt(in)
+		is.NoErr(err, "input: %v (%T)", in, in)
+		is.Eq(want, got, "input: %v (%T)", in, in)
+	}
 }
