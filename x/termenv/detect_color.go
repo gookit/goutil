@@ -97,7 +97,7 @@ func RevertColorSupport() {
 	// revert color flags var
 	colorLevel = backLevel
 	supportColor = backLevel > TermColorNone
-	noColor = os.Getenv("NO_COLOR") == ""
+	noColor = os.Getenv("NO_COLOR") != ""
 }
 
 /*************************************************************
