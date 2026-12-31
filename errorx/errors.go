@@ -102,6 +102,21 @@ func (e ErrorM) Error() string {
 	return sb.String()
 }
 
+// Unwrap returns the errors ordered by name, for errors.Is and errors.As (go 1.20+)
+func (e ErrorM) Unwrap() []error {
+	names := make([]string, 0, len(e))
+	for name := range e {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	errs := make([]error, 0, len(e))
+	for _, name := range names {
+		errs = append(errs, e[name])
+	}
+	return errs
+}
+
 // ErrorOrNil error
 func (e ErrorM) ErrorOrNil() error {
 	if len(e) == 0 {
@@ -137,6 +152,11 @@ func (es Errors) Error() string {
 		sb.WriteByte('\n')
 	}
 	return sb.String()
+}
+
+// Unwrap returns the errors, for errors.Is and errors.As (go 1.20+)
+func (es Errors) Unwrap() []error {
+	return es
 }
 
 // ErrorOrNil error
