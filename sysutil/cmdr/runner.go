@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/gookit/goutil/arrutil"
-	"github.com/gookit/goutil/cliutil/cmdline"
 	"github.com/gookit/goutil/errorx"
 	"github.com/gookit/goutil/maputil"
 	"github.com/gookit/goutil/mathutil"
@@ -204,12 +203,10 @@ func (r *Runner) CmdWithAnys(cmdName string, args ...any) *Runner {
 	})
 }
 
-// AddCmdline as a command task
+// AddCmdline as a command task. ENV vars in the line are parsed, see NewCmdline
 func (r *Runner) AddCmdline(line string) *Runner {
-	bin, args := cmdline.NewParser(line).BinAndArgs()
-
 	return r.AddTask(&Task{
-		Cmd: NewCmd(bin, args...),
+		Cmd: NewCmdline(line),
 	})
 }
 
