@@ -66,9 +66,11 @@ func NewAesCrypt() *AesCrypt {
 	}
 }
 
-// Config crypt instance
+// Config crypt instance. It can be called again to change the config, e.g. to use a new key or IV.
 func (p *AesCrypt) Config(fn func(c *CryptConfig)) *AesCrypt {
 	fn(&p.CryptConfig)
+	// build the key and IV again from the changed config on the next Init()
+	p.init = false
 	return p
 }
 
