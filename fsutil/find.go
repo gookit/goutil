@@ -138,7 +138,8 @@ func FindNameInParentDirs(dirPath, name string, collectFn func(fullPath string),
 //   - MatchFunc custom matcher func. return false to stop find.
 func FindInParentDirs(dirPath string, matchFunc func(dir string) bool, maxLevel int) {
 	currentLv := 1
-	currentDir := ToAbsPath(dirPath)
+	// clean: filepath.Dir("/path/to/") is "/path/to", not the parent dir
+	currentDir := filepath.Clean(ToAbsPath(dirPath))
 
 	for {
 		// Check if the file exists in the current directory
@@ -179,7 +180,7 @@ func SearchNameUp(dirPath, name string) string {
 // return the name of directory path and dir is changed.
 func SearchNameUpx(dirPath, name string) (string, bool) {
 	var level int
-	dirPath = ToAbsPath(dirPath)
+	dirPath = filepath.Clean(ToAbsPath(dirPath))
 
 	for {
 		namePath := filepath.Join(dirPath, name)
