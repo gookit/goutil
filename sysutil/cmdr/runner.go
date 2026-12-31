@@ -296,11 +296,14 @@ func (r *Runner) Reset() *Runner {
 	return r
 }
 
-// TaskIDs get
+// TaskIDs get, in the order the tasks were added
 func (r *Runner) TaskIDs() []string {
 	ss := make([]string, 0, len(r.idMap))
-	for id := range r.idMap {
-		ss = append(ss, id)
+	for i, task := range r.tasks {
+		// on a repeated ID, only the last task is found by it
+		if r.idMap[task.ID] == i {
+			ss = append(ss, task.ID)
+		}
 	}
 	return ss
 }
