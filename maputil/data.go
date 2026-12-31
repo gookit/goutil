@@ -80,12 +80,13 @@ func (d Data) SetByKeys(keys []string, value any) error {
 
 	// special handle d is empty.
 	if len(d) == 0 {
-		if kln == 1 {
-			d.Set(keys[0], value)
-		} else {
-			d.Set(keys[0], MakeByKeys(keys[1:], value))
+		// an empty map is replaced by SetByKeys, so copy the new value back to d
+		var mp map[string]any
+		err := SetByKeys(&mp, keys, value)
+		for key, val := range mp {
+			d.Set(key, val)
 		}
-		return nil
+		return err
 	}
 
 	return SetByKeys((*map[string]any)(&d), keys, value)
