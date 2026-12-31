@@ -60,9 +60,6 @@ type TableStyle struct {
 	BorderColor string
 }
 
-// 默认的表格样式实例
-var defaultStyle = DefaultStyle()
-
 // MinimalStyle 极简风格 (无边框)
 var MinimalStyle = &TableStyle{
 	BorderTop:     "",
@@ -114,13 +111,14 @@ type TableBuilder struct {
 }
 
 func NewTableBuilder(options ...*TableStyle) *TableBuilder {
-	t := &TableBuilder{
-		TableStyle: defaultStyle,
-	}
+	t := &TableBuilder{}
 
 	// 处理选项
 	if len(options) > 0 && options[0] != nil {
 		t.TableStyle = options[0]
+	} else {
+		// 每次使用新的实例，避免修改样式时影响其他表格
+		t.TableStyle = DefaultStyle()
 	}
 	return t
 }
