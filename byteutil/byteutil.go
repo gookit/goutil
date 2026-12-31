@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+
+	"github.com/gookit/goutil/internal/checkfn"
 )
 
 // Md5 Generate a 32-bit md5 bytes
@@ -98,9 +100,17 @@ func AppendAny(dst []byte, v any) []byte {
 	case time.Duration:
 		dst = strconv.AppendInt(dst, int64(val), 10)
 	case error:
-		dst = append(dst, val.Error()...)
+		str, ok := checkfn.ErrorText(val)
+		if !ok {
+			return AppendAny(dst, nil)
+		}
+		dst = append(dst, str...)
 	case fmt.Stringer:
-		dst = append(dst, val.String()...)
+		str, ok := checkfn.StringerText(val)
+		if !ok {
+			return AppendAny(dst, nil)
+		}
+		dst = append(dst, str...)
 	default:
 		dst = append(dst, fmt.Sprint(v)...)
 	}

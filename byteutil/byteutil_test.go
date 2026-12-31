@@ -3,6 +3,7 @@ package byteutil_test
 import (
 	"errors"
 	"io/fs"
+	"math/big"
 	"testing"
 	"time"
 
@@ -108,4 +109,25 @@ func TestCut(t *testing.T) {
 	b, a = byteutil.SafeCuts([]byte("age=123"), []byte{'='})
 	assert.Eq(t, []byte("age"), b)
 	assert.Eq(t, []byte("123"), a)
+}
+
+type ptrError struct{ msg string }
+
+func (e *ptrError) Error() string { return e.msg }
+
+func TestConvert_nilPointers(t *testing.T) {
+	// their methods panic when they are called on nil
+	for _, v := range []any{(*time.Time)(nil), (*ptrError)(nil)} {
+		assert.Eq(t, "at <nil>", string(byteutil.AppendAny([]byte("at "), v)))
+
+		bs, err := byteutil.ToBytes(v)
+		assert.NoErr(t, err)
+		assert.Empty(t, bs)
+	}
+
+	// the method of *big.Int handles nil
+	assert.Eq(t, "<nil>", string(byteutil.AppendAny(nil, (*big.Int)(nil))))
+	bs, err := byteutil.ToBytes((*big.Int)(nil))
+	assert.NoErr(t, err)
+	assert.Eq(t, "<nil>", string(bs))
 }

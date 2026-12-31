@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"strconv"
 	"testing"
 	"time"
@@ -372,4 +373,30 @@ func TestToString_nilStringPtr(t *testing.T) {
 	// treated like a plain nil by the options
 	_, err = strutil.ToStringWith(sp, func(opt *comfunc.ConvOption) { opt.NilAsFail = true })
 	assert.Err(t, err)
+}
+
+type ptrError struct{ msg string }
+
+func (e *ptrError) Error() string { return e.msg }
+
+func TestToString_nilPointers(t *testing.T) {
+	// their methods panic when they are called on nil
+	for _, v := range []any{(*time.Time)(nil), (*ptrError)(nil)} {
+		assert.Eq(t, "", strutil.SafeString(v))
+		str, err := strutil.ToString(v)
+		assert.NoErr(t, err)
+		assert.Eq(t, "", str)
+
+		// treated like a plain nil by the options
+		_, err = strutil.ToStringWith(v, func(opt *comfunc.ConvOption) { opt.NilAsFail = true })
+		assert.Err(t, err)
+	}
+
+	// the method of *big.Int handles nil
+	assert.Eq(t, "<nil>", strutil.SafeString((*big.Int)(nil)))
+
+	// a panic for a value that is not nil is not hidden
+	assert.Panics(t, func() {
+		_ = strutil.SafeString(&struct{ *ptrError }{})
+	})
 }
