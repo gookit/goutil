@@ -52,3 +52,49 @@ func TestRequestContentTypeOverridesDefaultEncoding(t *testing.T) {
 		})
 	}
 }
+
+func TestClientDefaultContentTypeEncodesBody(t *testing.T) {
+	var gotType, gotBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+		}
+		gotType, gotBody = r.Header.Get("Content-Type"), string(data)
+	}))
+	defer srv.Close()
+
+	type user struct {
+		Name string `json:"name"`
+	}
+	mp := map[string]string{"name": "Ada"}
+	jsonCli := httpreq.New(srv.URL).ContentType(httpctype.JSON)
+
+	const jsonBody, formBody = `{"name":"Ada"}` + "\n", "name=Ada"
+	cases := []struct {
+		name               string
+		send               func() (*http.Response, error)
+		wantType, wantBody string
+	}{
+		{"post map", func() (*http.Response, error) { return jsonCli.Post("/", mp) }, httpctype.JSON, jsonBody},
+		{"post struct", func() (*http.Response, error) { return jsonCli.Post("/", user{"Ada"}) }, httpctype.JSON, jsonBody},
+		{"put map", func() (*http.Response, error) { return jsonCli.Put("/", mp) }, httpctype.JSON, jsonBody},
+		{"any body", func() (*http.Response, error) { return jsonCli.AnyBody(mp).Send(http.MethodPost, "/") }, httpctype.JSON, jsonBody},
+		{"option type wins", func() (*http.Response, error) {
+			return jsonCli.Post("/", mp, func(opt *httpreq.Option) { opt.ContentType = httpctype.Form })
+		}, httpctype.Form, formBody},
+		{"no default type", func() (*http.Response, error) { return httpreq.New(srv.URL).Post("/", mp) }, "", formBody},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := tc.send()
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = resp.Body.Close()
+			if gotType != tc.wantType || gotBody != tc.wantBody {
+				t.Errorf("got %q body %q, want %q body %q", gotType, gotBody, tc.wantType, tc.wantBody)
+			}
+		})
+	}
+}
