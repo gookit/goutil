@@ -85,12 +85,11 @@ func RuneWidth(r rune) int {
 	return 1
 }
 
-// isSpacingMark reports whether r is drawn as part of the cluster before it
-// although it takes a column of its own: the spacing combining marks (the
-// Devanagari vowel signs, for one) and the Thai and Lao sara am. A line must
-// not end between such a mark and its base.
+// isSpacingMark reports whether a rune with its own display width must stay
+// with its base. This includes spacing combining marks, Thai and Lao sara am,
+// and emoji skin tone modifiers.
 func isSpacingMark(r rune) bool {
-	return r == 0x0E33 || r == 0x0EB3 || unicode.Is(unicode.Mc, r)
+	return (r >= 0x1F3FB && r <= 0x1F3FF) || r == 0x0E33 || r == 0x0EB3 || unicode.Is(unicode.Mc, r)
 }
 
 // clusterStart returns the index of the base that rs[i] is drawn on, which is
