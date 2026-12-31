@@ -14,6 +14,20 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`cflag`** required options were only checked by `Value.String() == ""`, so a required `int`, `bool` or other non-string option was never reported missing when it was not set, and an empty text was not enough to tell. Required options use whether the flag was set and its zero value now, so `--opt=0`/`--opt=false` count as given while `--opt=` for a string still fails
+  ([#524](https://github.com/gookit/goutil/pull/524)).
+- **`httpreq.Client`** `Post`/`Put` chose the body encoding from an empty option `Content-Type` instead of the client's default header, so a client created with `application/json` sent a form-encoded body. `AnyBody` uses the client's default `Content-Type` when the option has none now, while an option-level type still wins
+  ([#523](https://github.com/gookit/goutil/pull/523)).
+- **`secutil.PKCS5Padding`/`PKCS7Padding`** appended the padding to the caller's slice, overwriting the bytes after a sub-slice of a larger buffer (and an encrypted record could corrupt the next one). Padding is built in a new slice now and the caller's buffer is left untouched
+  ([#522](https://github.com/gookit/goutil/pull/522)).
+- **`obox` Lazy** creation held the container mutex while running the factory, so a factory calling `Get` for another dependency deadlocked. Each lazy entry is locked on its own on creation now, and the lock is released when a factory panics
+  ([#521](https://github.com/gookit/goutil/pull/521)).
+- **`httpreq.RespX.String`** consumed the cached body while formatting, so a later `BindJSON`/`ReadBody` saw an empty body. It formats the cached body without consuming it now and keeps a read error for later callers
+  ([#520](https://github.com/gookit/goutil/pull/520)).
+- **`structs.StructToMap`** dropped fields tagged `json:"-,"` or `json:"-,omitempty"` because their parsed tag name is `"-"`, while Go `encoding/json` only treats a tag of exactly `"-"` as the skip marker. Those fields are kept under the `"-"` key now; a bare `json:"-"` is still excluded
+  ([#519](https://github.com/gookit/goutil/pull/519)).
+- **`textutil.LiteTemplate`** only applied a `def:`/`default:` pipe when it was the sole pipe, so `{{ name | def:guest | upper }}` left the placeholder instead of rendering the default. The first default pipe supplies the value of a missing/empty var and the pipes after it are applied
+  ([#517](https://github.com/gookit/goutil/pull/517)).
 - **`cliutil.Confirm`** returned `false` when the answer was only Enter, even with a `true` default, because the line end (`\n`/`\r`) was treated as a "no" answer. An empty answer now returns the default value
   ([#516](https://github.com/gookit/goutil/pull/516)).
 - **`cliutil.ReadInput`/`ReadLine`** wrapped `Input` in a `bufio` scanner/reader that could read ahead, so a following line of piped input was lost. Input is read line by line without read-ahead now, so subsequent calls still get the remaining lines
