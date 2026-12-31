@@ -276,10 +276,12 @@ func (h *Client) SendRequest(req *http.Request, opt *Option) (*http.Response, er
 
 // send request and return http response
 func (h *Client) sendRequest(req *http.Request, opt *Option) (*http.Response, error) {
-	// apply default headers
+	// apply default headers, but keep the headers that are already set on the request
 	if len(h.headerMap) > 0 {
 		for k, v := range h.headerMap {
-			req.Header.Set(k, v)
+			if _, ok := req.Header[http.CanonicalHeaderKey(k)]; !ok {
+				req.Header.Set(k, v)
+			}
 		}
 	}
 
