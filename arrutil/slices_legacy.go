@@ -330,9 +330,7 @@ func DeleteFunc[T any](ls []T, del func(T) bool) []T {
 	i := 0
 	for _, v := range ls {
 		if !del(v) {
-			if i != 0 {
-				ls[i] = v
-			}
+			ls[i] = v
 			i++
 		}
 	}

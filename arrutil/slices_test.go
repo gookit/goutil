@@ -239,6 +239,9 @@ func TestRepeat(t *testing.T) {
 }
 
 func TestDeleteFunc(t *testing.T) {
+	// the first element is removed
+	assert.Eq(t, []int{2, 3}, arrutil.DeleteFunc([]int{1, 2, 3}, func(v int) bool { return v == 1 }))
+
 	ls := []int{1, 2, 3, 4, 5, 6}
 	got := arrutil.DeleteFunc(ls, func(v int) bool { return v%2 == 0 })
 	assert.Eq(t, []int{1, 3, 5}, got)
