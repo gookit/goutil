@@ -1,11 +1,11 @@
 package cliutil
 
 import (
-	"bufio"
 	"io"
 	"os"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gookit/goutil/x/ccolor"
 	"github.com/gookit/goutil/x/termenv"
@@ -32,9 +32,18 @@ func ReadInput(question string) (string, error) {
 	return answer, err
 }
 
-// readInputLine reads one line from Input. It does not read ahead, so the
-// following lines are still there for the next call. eg: on input is a pipe
+// readInputLine reads one line from Input and trims the spaces around it.
 func readInputLine() (string, error) {
+	line, err := readRawLine()
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(line)), nil
+}
+
+// readRawLine reads one line from Input, with its line end. It does not read ahead,
+// so the following lines are still there for the next call. eg: on input is a pipe
+func readRawLine() ([]byte, error) {
 	var line []byte
 	buf := make([]byte, 1)
 
@@ -44,15 +53,15 @@ func readInputLine() (string, error) {
 			if err == io.EOF && len(line) > 0 {
 				break
 			}
-			return "", err
+			return line, err
 		}
 
+		line = append(line, buf[0])
 		if buf[0] == '\n' {
 			break
 		}
-		line = append(line, buf[0])
 	}
-	return strings.TrimSpace(string(line)), nil
+	return line, nil
 }
 
 // ReadLine read first line from user input.
@@ -88,7 +97,7 @@ func ReadFirst(question string) (string, error) {
 	return string(answer), err
 }
 
-// ReadFirstByte read first byte char
+// ReadFirstByte read first byte char of a line, the rest of the line is dropped.
 //
 // Usage:
 //
@@ -98,19 +107,26 @@ func ReadFirstByte(question string) (byte, error) {
 		ccolor.Info.Fprint(Output, question)
 	}
 
-	reader := bufio.NewReader(Input)
-	return reader.ReadByte()
+	line, err := readRawLine()
+	if len(line) == 0 {
+		return 0, err
+	}
+	return line[0], nil
 }
 
-// ReadFirstRune read first rune char
+// ReadFirstRune read first rune char of a line, the rest of the line is dropped.
 func ReadFirstRune(question string) (rune, error) {
 	if len(question) > 0 {
 		ccolor.Info.Fprint(Output, question)
 	}
 
-	reader := bufio.NewReader(Input)
-	answer, _, err := reader.ReadRune()
-	return answer, err
+	line, err := readRawLine()
+	if len(line) == 0 {
+		return 0, err
+	}
+
+	answer, _ := utf8.DecodeRune(line)
+	return answer, nil
 }
 
 // ReadAsBool check user inputted answer is right
