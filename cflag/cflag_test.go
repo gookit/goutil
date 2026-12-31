@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/gookit/goutil/cflag"
 	"github.com/gookit/goutil/cliutil"
@@ -320,4 +321,55 @@ func TestCFlags_wrappedUsageDefinition(t *testing.T) {
 	assert.StrContains(t, help, "Disable mutating tools; MCP tools are limited")
 	assert.StrContains(t, help, "User name; full form")
 	assert.NotContains(t, help, "{[")
+}
+
+func TestCFlags_requiredOption_types(t *testing.T) {
+	var intVal int
+	var strVal string
+	var boolVal bool
+	var duration time.Duration
+	var ints cflag.Ints
+	var strs cflag.Strings
+	var kv cflag.KVString
+
+	const usage = "desc;true"
+	tests := []struct {
+		name string
+		bind func(c *cflag.CFlags)
+		arg  string
+	}{
+		{"int", func(c *cflag.CFlags) { c.IntVar(&intVal, "opt", 0, usage) }, "--opt=0"},
+		{"string", func(c *cflag.CFlags) { c.StringVar(&strVal, "opt", "", usage) }, "--opt=a"},
+		{"bool", func(c *cflag.CFlags) { c.BoolVar(&boolVal, "opt", false, usage) }, "--opt=false"},
+		{"duration", func(c *cflag.CFlags) { c.DurationVar(&duration, "opt", 0, usage) }, "--opt=0s"},
+		{"ints", func(c *cflag.CFlags) { c.Var(&ints, "opt", usage) }, "--opt=1"},
+		{"strings", func(c *cflag.CFlags) { c.Var(&strs, "opt", usage) }, "--opt=a"},
+		{"key-value", func(c *cflag.CFlags) { c.Var(&kv, "opt", usage) }, "--opt=a=b"},
+		{"func", func(c *cflag.CFlags) { c.Var(cflag.SafeFuncVar(func(string) {}), "opt", usage) }, "--opt=a"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := cflag.New()
+			tt.bind(c)
+			assert.ErrMsg(t, c.Parse([]string{}), "flag option 'opt' is required")
+
+			c = cflag.New()
+			tt.bind(c)
+			assert.NoErr(t, c.Parse([]string{tt.arg}))
+		})
+	}
+
+	t.Run("default value", func(t *testing.T) {
+		c := cflag.New()
+		c.IntVar(&intVal, "opt", 3, usage)
+		assert.NoErr(t, c.Parse([]string{}))
+		assert.Eq(t, 3, intVal)
+	})
+
+	t.Run("empty string", func(t *testing.T) {
+		c := cflag.New()
+		c.StringVar(&strVal, "opt", "", usage)
+		assert.ErrMsg(t, c.Parse([]string{"--opt="}), "flag option 'opt' is required")
+	})
 }

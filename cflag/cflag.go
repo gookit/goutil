@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 
 	"github.com/gookit/goutil/errorx"
@@ -508,11 +509,27 @@ func isBoolFlag(fg *flag.Flag) bool {
 	return ok && bf.IsBoolFlag()
 }
 
+// isMissingOpt reports whether a required option has no value. The text of an
+// unset value is only empty for string-like types, an int gives "0" for example.
+func isMissingOpt(fg *flag.Flag, given bool) bool {
+	if !given {
+		isZero, _ := IsZeroValue(fg, fg.Value.String())
+		return isZero
+	}
+
+	// a func value has no text, so being given is enough
+	return fg.Value.String() == "" && reflect.TypeOf(fg.Value).Kind() != reflect.Func
+}
+
 // check bind option flags
 func (c *CFlags) checkBindOpts() error {
+	given := make(map[string]bool)
+	c.Visit(func(fg *flag.Flag) { given[fg.Name] = true })
+
 	for name, opt := range c.bindOpts {
-		fv := c.Lookup(name).Value
-		if opt.Required && fv.String() == "" {
+		fg := c.Lookup(name)
+		fv := fg.Value
+		if opt.Required && isMissingOpt(fg, given[name]) {
 			return errorx.Rawf("flag option '%s' is required", name)
 		}
 
