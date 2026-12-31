@@ -303,12 +303,18 @@ func (d Data) StringMap(key string) map[string]string {
 		return tv
 	case map[string]any:
 		return ToStringMap(tv)
+	case SMap:
+		return tv
 	default:
+		// other map types. eg: Data, map[string]int, map[any]any
+		if mp, err := TryAnyMap(val); err == nil {
+			return ToStringMap(mp)
+		}
 		return nil
 	}
 }
 
-// Sub get sub value(map[string]any) as new Data
+// Sub get sub value(any map type) as new Data
 func (d Data) Sub(key string) Data {
 	if val, ok := d.GetByPath(key); ok {
 		return d.toAnyMap(val)
@@ -331,7 +337,13 @@ func (d Data) toAnyMap(val any) map[string]any {
 		return ToAnyMap(tv)
 	case map[string]any:
 		return tv
+	case Data:
+		return tv
 	default:
+		// other map types. eg: SMap, map[string]int, map[any]any
+		if mp, err := TryAnyMap(val); err == nil {
+			return mp
+		}
 		return nil
 	}
 }
