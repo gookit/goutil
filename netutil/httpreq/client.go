@@ -234,12 +234,8 @@ func (h *Client) MustSend(method, url string, optFns ...OptionFn) *http.Response
 
 // SendWithOpt request and return http response
 func (h *Client) SendWithOpt(url string, opt *Option) (*http.Response, error) {
-	if len(h.baseURL) > 0 {
-		if !strings.HasPrefix(url, "http") {
-			url = h.baseURL + url
-		} else if len(url) == 0 {
-			url = h.baseURL
-		}
+	if len(h.baseURL) > 0 && !strutil.IsHttpURL(url) {
+		url = h.baseURL + url
 	}
 
 	opt = OptOrNew(opt)
