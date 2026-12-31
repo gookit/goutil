@@ -103,7 +103,6 @@ func (m *KeyValueMatcher) Match(text string, prev Token) (Token, error) {
 		// multi line value start
 		hasPfx := strutil.HasOnePrefix(val, []string{MultiLineValMarkD, MultiLineValMarkS})
 		if hasPfx {
-			tok.more = true
 			tok.mark = MultiLineValMarkS
 			if val[0] == '"' {
 				tok.mark = MultiLineValMarkD
@@ -118,6 +117,13 @@ func (m *KeyValueMatcher) Match(text string, prev Token) (Token, error) {
 					val = raw[len(tok.mark):]
 				}
 			}
+			// the end mark is on the same line. eg: key = """value"""
+			if line := strings.TrimRight(val, " \t\r\n"); strings.HasSuffix(line, tok.mark) {
+				tok.value = strings.TrimSuffix(line, tok.mark)
+				return tok, nil
+			}
+
+			tok.more = true
 			tok.value = val
 			tok.values = []string{val}
 			return tok, nil
