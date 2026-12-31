@@ -52,6 +52,9 @@ type ErrorX struct {
 	*stack
 	prev error
 	msg  string
+	// the error wrapped by WithStack. its message is already in msg, so it is
+	// only used by Unwrap and is not printed again.
+	src error
 }
 
 // Cause implements Causer.
@@ -68,6 +71,9 @@ func (e *ErrorX) Cause() error {
 
 // Unwrap implements Unwrapper.
 func (e *ErrorX) Unwrap() error {
+	if e.prev == nil {
+		return e.src
+	}
 	return e.prev
 }
 
@@ -266,8 +272,8 @@ func WithStack(err error) error {
 		return nil
 	}
 	return &ErrorX{
-		msg: err.Error(),
-		// prev:  err,
+		msg:   err.Error(),
+		src:   err,
 		stack: callersStack(stdOpt.SkipDepth, stdOpt.TraceDepth),
 	}
 }
@@ -279,6 +285,7 @@ func Traced(err error) error {
 	}
 	return &ErrorX{
 		msg:   err.Error(),
+		src:   err,
 		stack: callersStack(stdOpt.SkipDepth, stdOpt.TraceDepth),
 	}
 }
@@ -290,6 +297,7 @@ func Stacked(err error) error {
 	}
 	return &ErrorX{
 		msg:   err.Error(),
+		src:   err,
 		stack: callersStack(stdOpt.SkipDepth, stdOpt.TraceDepth),
 	}
 }
