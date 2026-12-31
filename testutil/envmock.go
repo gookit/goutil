@@ -11,43 +11,40 @@ import (
 
 // MockEnvValue will store old env value, set new val. will restore old value on end.
 func MockEnvValue(key, val string, fn func(nv string)) {
-	old := os.Getenv(key)
-	err := os.Setenv(key, val)
-	if err != nil {
+	old, exists := os.LookupEnv(key)
+	if err := os.Setenv(key, val); err != nil {
 		panic(err)
 	}
 
+	// restore also on fn panics
+	defer func() {
+		if err := restoreEnv(key, old, exists); err != nil {
+			panic(err)
+		}
+	}()
 	fn(os.Getenv(key))
+}
 
-	// if old is empty, unset key.
-	if old == "" {
-		err = os.Unsetenv(key)
-	} else {
-		err = os.Setenv(key, old)
+// restoreEnv set the old value back, or unset the key if it did not exist.
+func restoreEnv(key, old string, exists bool) error {
+	if exists {
+		return os.Setenv(key, old)
 	}
-	if err != nil {
-		panic(err)
-	}
+	return os.Unsetenv(key)
 }
 
 // MockEnvValues will store old env value, set new val. will restore old value on end.
 func MockEnvValues(kvMap map[string]string, fn func()) {
-	backups := make(map[string]string, len(kvMap))
-
 	for key, val := range kvMap {
-		backups[key] = os.Getenv(key)
+		old, exists := os.LookupEnv(key)
+		// restore also on fn panics
+		defer func(key string) {
+			_ = restoreEnv(key, old, exists)
+		}(key)
 		_ = os.Setenv(key, val)
 	}
 
 	fn()
-
-	for key := range kvMap {
-		if old := backups[key]; old == "" {
-			_ = os.Unsetenv(key)
-		} else {
-			_ = os.Setenv(key, old)
-		}
-	}
 }
 
 // MockOsEnvByText by env multi line text string.
