@@ -27,6 +27,8 @@ func TestIsFlagHelpErr(t *testing.T) {
 
 	// WrapColorForCode
 	assert.Eq(t, "hello <mga>keywords</>", cflag.WrapColorForCode("hello `keywords`"))
+	assert.Eq(t, "use <mga>a</> or <mga>b</> now", cflag.WrapColorForCode("use `a` or `b` now"))
+	assert.Eq(t, "use <mga>a b</>", cflag.WrapColorForCode("use ``a b``"))
 }
 
 func TestSplitShortcut(t *testing.T) {

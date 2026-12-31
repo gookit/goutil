@@ -126,8 +126,8 @@ func IsFlagHelpErr(err error) bool {
 }
 
 // regex: "`[\w ]+`"
-// regex: "`.+`"
-var codeReg = regexp.MustCompile("`" + `.+` + "`")
+// regex: "`+[^`\n]+`+"
+var codeReg = regexp.MustCompile("`+[^`\n]+`+")
 
 // WrapColorForCode convert "hello `keywords`" to "hello <mga>keywords</>"
 func WrapColorForCode(s string) string {
