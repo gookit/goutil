@@ -274,7 +274,7 @@ func (d *Dumper) printRValue(t reflect.Type, v reflect.Value) {
 		d.msValue = false
 
 		for i := 0; i < eleNum; i++ {
-			if i > d.MaxElementsNum {
+			if i >= d.MaxElementsNum {
 				d.indentPrint("...(!OVER MAX SETTING!)...\n")
 				break
 			}
