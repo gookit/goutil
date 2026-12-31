@@ -25,6 +25,13 @@ func TestReadBodyRetainsTransportError(t *testing.T) {
 		}
 		return httpreq.NewResp(response)
 	}
+	t.Run("formatting retains the read error", func(t *testing.T) {
+		response := get()
+		assert.StrContains(t, response.String(), `{"ok":true}`)
+		if err := response.ReadBody(); !errors.Is(err, io.ErrUnexpectedEOF) {
+			t.Fatalf("ReadBody after String error = %v, want unexpected EOF", err)
+		}
+	})
 	t.Run("repeated reads", func(t *testing.T) {
 		response := get()
 		for i := 0; i < 2; i++ {

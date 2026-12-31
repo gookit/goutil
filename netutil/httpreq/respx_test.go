@@ -48,6 +48,16 @@ func TestRespX_String(t *testing.T) {
 	rx.CloseBuffer()
 }
 
+func TestRespXStringKeepsBody(t *testing.T) {
+	rx := httpreq.MustRespX(httpreq.Post(testSrvAddr+"/post", "hello"))
+	first := rx.String()
+	var reply testutil.EchoReply
+	assert.NoErr(t, rx.BindJSON(&reply))
+	assert.Eq(t, "hello", reply.Body)
+	assert.StrContains(t, first, rx.BodyString())
+	assert.StrContains(t, rx.String(), rx.BodyString())
+}
+
 func TestWrapResp(t *testing.T) {
 	rx, err := httpreq.WrapResp(httpreq.Get(testSrvAddr + "/get"))
 	assert.NoErr(t, err)
