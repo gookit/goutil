@@ -187,3 +187,12 @@ func TestSafeFuncVar(t *testing.T) {
 	assert.Eq(t, "val", s)
 	assert.Eq(t, "", fv.String())
 }
+
+func BenchmarkStringStrings(b *testing.B) {
+	fields := cflag.String("id, name, email, role, created_at")
+	for i := 0; i < b.N; i++ {
+		if len(fields.Strings()) != 5 {
+			b.Fatal("expected five fields")
+		}
+	}
+}
