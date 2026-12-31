@@ -39,10 +39,9 @@ func Exists(pid int) bool {
 	err = windows.GetExitCodeProcess(h, &c)
 	_ = windows.Close(h)
 
-	if err != nil {
-		return c == stillActive
-	}
-	return true
+	// an exited process can still be opened while another handle to it is open,
+	// so check the exit code.
+	return err == nil && c == stillActive
 }
 
 // ExistsByName Determine whether a process exists based on its name(by tasklist)
