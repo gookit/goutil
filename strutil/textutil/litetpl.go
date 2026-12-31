@@ -187,12 +187,19 @@ func (t *LiteTemplate) renderVars(s string, varMap map[string]string) string {
 			}
 		}
 
-		// check is default func. eg: {{ name | def:guest }}
-		if len(pipes) == 1 && strings.ContainsRune(pipes[0], ':') {
-			fName, argVal := strutil.TrimCut(pipes[0], ":")
-			if t.isDefaultFunc(fName) {
-				return argVal
+		// use the first default func, then call the pipes after it.
+		// eg: {{ name | def:guest }}, {{ name | def:guest | upper }}
+		for i, pipe := range pipes {
+			fName, argVal := strutil.TrimCut(pipe, ":")
+			if !strings.ContainsRune(pipe, ':') || !t.isDefaultFunc(fName) {
+				continue
 			}
+
+			val, err := t.applyPipes(argVal, pipes[i+1:])
+			if err != nil {
+				return fmt.Sprintf("Render var %q error: %v", name, err)
+			}
+			return val
 		}
 
 		t.vr.missVars = append(t.vr.missVars, name)
