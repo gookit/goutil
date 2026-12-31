@@ -37,15 +37,16 @@ func SetByKeys(mp *map[string]any, keys []string, val any) (err error) {
 		return nil
 	}
 
+	topK := keys[0]
+	// the top key may contain a slice index. eg: "list[1]"
+	hasArrKey := hasArrIndex(topK)
+
 	mpv := *mp
-	if len(mpv) == 0 {
+	if len(mpv) == 0 && (kln == 1 || !hasArrKey) {
 		*mp = MakeByKeys(keys, val)
 		return nil
 	}
 
-	topK := keys[0]
-	// the top key may contain a slice index. eg: "list[1]"
-	hasArrKey := hasArrIndex(topK)
 	if kln == 1 && !hasArrKey {
 		mpv[topK] = val
 		return nil
