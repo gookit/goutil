@@ -269,9 +269,9 @@ func (h *Client) SendWithOpt(url string, opt *Option) (*http.Response, error) {
 	return h.sendRequest(req, opt)
 }
 
-// SendRequest send request and return http response
+// SendRequest send request and return http response. opt can be nil.
 func (h *Client) SendRequest(req *http.Request, opt *Option) (*http.Response, error) {
-	return h.sendRequest(req, opt)
+	return h.sendRequest(req, OptOrNew(opt))
 }
 
 // send request and return http response
