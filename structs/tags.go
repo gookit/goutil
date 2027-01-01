@@ -66,6 +66,9 @@ func NewTagParser(tagNames ...string) *TagParser {
 // Parse an struct value
 func (p *TagParser) Parse(st any) error {
 	rv := reflect.ValueOf(st)
+	if !rv.IsValid() {
+		return ErrNotAnStruct
+	}
 	if rv.Kind() == reflect.Ptr && !rv.IsNil() {
 		rv = rv.Elem()
 	}
@@ -75,7 +78,7 @@ func (p *TagParser) Parse(st any) error {
 
 // ParseType parse a struct type value
 func (p *TagParser) ParseType(rt reflect.Type) error {
-	if rt.Kind() != reflect.Struct {
+	if rt == nil || rt.Kind() != reflect.Struct {
 		return ErrNotAnStruct
 	}
 

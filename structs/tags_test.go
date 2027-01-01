@@ -317,3 +317,13 @@ func TestParseTags_recursiveType(t *testing.T) {
 	assert.Eq(t, "name", tags["Left.Node.Name"]["json"])
 	assert.Eq(t, "name", tags["Right.Node.Name"]["json"])
 }
+
+func TestParseTags_nil(t *testing.T) {
+	tags, err := structs.ParseTags(nil, []string{"json"})
+	assert.ErrIs(t, err, structs.ErrNotAnStruct)
+	assert.Empty(t, tags)
+
+	tags, err = structs.ParseReflectTags(nil, []string{"json"})
+	assert.ErrIs(t, err, structs.ErrNotAnStruct)
+	assert.Empty(t, tags)
+}
