@@ -251,7 +251,7 @@ func (t *Time) DayEnd() *Time { return New(DayEnd(t.Time)) }
 // CustomHMS custom change the hour, minute, second for create new time.
 func (t *Time) CustomHMS(hour, min, sec int) *Time {
 	y, m, d := t.Date()
-	newTime := time.Date(y, m, d, hour, min, sec, int(time.Second-time.Nanosecond), t.Location())
+	newTime := time.Date(y, m, d, hour, min, sec, 0, t.Location())
 
 	return FromTime(newTime)
 }

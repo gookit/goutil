@@ -164,6 +164,11 @@ func TestTimeX_HourStart(t *testing.T) {
 func TestTimeX_CustomHMS(t *testing.T) {
 	tx := timex.Now()
 	assert.Eq(t, "12:23:34", tx.CustomHMS(12, 23, 34).TplFormat("H:I:S"))
+
+	// it is the start of the second, not the end
+	y, m, d := tx.Date()
+	want := time.Date(y, m, d, 9, 0, 0, 0, tx.Location())
+	assert.True(t, want.Equal(tx.CustomHMS(9, 0, 0).T()))
 }
 
 // https://github.com/gookit/goutil/issues/60
