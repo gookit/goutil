@@ -112,3 +112,32 @@ func TestFirstNonEmptyString(t *testing.T) {
 		assert.Eq(t, "", arrutil.FirstNonEmptyString())
 	})
 }
+
+func TestStringsUniqueLarge(t *testing.T) {
+	var want []string
+	for i := 0; i < 128; i++ {
+		want = append(want, fmt.Sprint(i))
+	}
+	input := append([]string{}, want...)
+	input = append(input, want...)
+	got := arrutil.StringsUnique(input)
+	assert.Eq(t, want, got)
+	got[0] = "changed"
+	assert.Eq(t, "0", input[0])
+}
+
+func BenchmarkStringsUnique(b *testing.B) {
+	for _, tc := range []struct{ size, distinct int }{{8, 8}, {4096, 4}, {4096, 4096}} {
+		b.Run(fmt.Sprintf("%d/%d", tc.size, tc.distinct), func(b *testing.B) {
+			input := make([]string, tc.size)
+			for i := range input {
+				input[i] = fmt.Sprint(i % tc.distinct)
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				arrutil.StringsUnique(input)
+			}
+		})
+	}
+}

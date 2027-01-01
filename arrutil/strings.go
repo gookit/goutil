@@ -52,8 +52,24 @@ func StringsUnique(ss []string) []string {
 	}
 
 	var unique []string
+	var seen map[string]struct{}
 	for _, s := range ss {
-		if !StringsContains(unique, s) {
+		// Scan small sets directly, even when the input has many repeats.
+		if len(unique) < 16 {
+			if !StringsContains(unique, s) {
+				unique = append(unique, s)
+			}
+			continue
+		}
+
+		if seen == nil {
+			seen = make(map[string]struct{}, len(unique))
+			for _, v := range unique {
+				seen[v] = struct{}{}
+			}
+		}
+		if _, ok := seen[s]; !ok {
+			seen[s] = struct{}{}
 			unique = append(unique, s)
 		}
 	}
