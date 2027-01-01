@@ -37,6 +37,8 @@ type Dotenv struct {
 
 	loadFiles []string
 	loadData  map[string]string
+	// OS ENV values that were overwritten on load, see DotenvFirst
+	oldData map[string]string
 }
 
 // NewDotenv create a new dotenv config
@@ -148,20 +150,34 @@ func (c *Dotenv) parseAndSetEnv(contents string) error {
 				}
 			}
 		}
+		// keep the value from before the first load, UnloadEnv puts it back
+		if _, loaded := c.loadData[key]; !loaded {
+			if old, ok := os.LookupEnv(key); ok {
+				if c.oldData == nil {
+					c.oldData = make(map[string]string)
+				}
+				c.oldData[key] = old
+			}
+		}
+
 		c.loadData[key] = val
 		_ = os.Setenv(key, val)
 	}
 	return err
 }
 
-// UnloadEnv remove loaded dotenv data from os.Environ
+// UnloadEnv remove loaded dotenv data from os.Environ. A value that was overwritten on load is restored.
 func (c *Dotenv) UnloadEnv() bool {
 	if len(c.loadData) == 0 {
 		return false
 	}
 
 	for key := range c.loadData {
-		_ = os.Unsetenv(key)
+		if old, ok := c.oldData[key]; ok {
+			_ = os.Setenv(key, old)
+		} else {
+			_ = os.Unsetenv(key)
+		}
 	}
 	return true
 }
@@ -181,6 +197,7 @@ func (c *Dotenv) Reset() {
 	c.UnloadEnv()
 	c.loadFiles = nil
 	c.loadData = make(map[string]string)
+	c.oldData = nil
 }
 
 //
