@@ -118,17 +118,23 @@ func HowLongAgo2(diffSec int64, tms []TimeMessage) string {
 		msg, secs = item.Message, item.Seconds
 
 		// match success: is last elem or diffSec <= secs[0]
-		if i+1 == length || diffSec <= int64(secs[0]) {
+		if i+1 == length || len(secs) == 0 || diffSec <= int64(secs[0]) {
 			break
 		}
 	}
 
+	if len(secs) == 0 {
+		return ""
+	}
 	if len(secs) == 1 {
 		return msg
 	}
 	// round to the nearest unit, so the first value after "1 hour ago" is "2 hours ago"
 	// Divide before rounding so adding half a unit cannot overflow.
 	unit := int64(secs[1])
+	if unit <= 0 {
+		return ""
+	}
 	count := diffSec / unit
 	if diffSec%unit >= unit-unit/2 {
 		count++
