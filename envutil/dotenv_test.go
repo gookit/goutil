@@ -172,3 +172,28 @@ func Test_Dotenv_zeroValue(t *testing.T) {
 	assert.NoErr(t, z.LoadText("T_ZERO_VALUE_KEY2=zero2"))
 	assert.Eq(t, "zero2", os.Getenv("T_ZERO_VALUE_KEY2"))
 }
+
+func TestDotenv_UnloadEnv_restoreOverwritten(t *testing.T) {
+	t.Setenv("T_DOTENV_OLD", "from-os")
+	t.Setenv("T_DOTENV_EMPTY", "")
+
+	c := envutil.NewDotenv()
+	c.DotenvFirst = true
+	assert.NoErr(t, c.LoadText("T_DOTENV_OLD=first\nT_DOTENV_EMPTY=first\nT_DOTENV_NEW=first"))
+	// loading again must not take the loaded value for the original one
+	assert.NoErr(t, c.LoadText("T_DOTENV_OLD=second"))
+	assert.Eq(t, "second", os.Getenv("T_DOTENV_OLD"))
+
+	c.Reset()
+	assert.Eq(t, "from-os", os.Getenv("T_DOTENV_OLD"))
+	val, ok := os.LookupEnv("T_DOTENV_EMPTY")
+	assert.True(t, ok)
+	assert.Eq(t, "", val)
+	assert.False(t, envutil.HasEnv("T_DOTENV_NEW"))
+
+	// Reset also forgets the old values
+	t.Setenv("T_DOTENV_OLD", "changed")
+	assert.NoErr(t, c.LoadText("T_DOTENV_OLD=third"))
+	assert.True(t, c.UnloadEnv())
+	assert.Eq(t, "changed", os.Getenv("T_DOTENV_OLD"))
+}
