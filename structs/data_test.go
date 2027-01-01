@@ -87,3 +87,28 @@ func TestNewOrderedData(t *testing.T) {
 
 	assert.NotEmpty(t, od.Keys())
 }
+
+func TestData_Merge_keepInput(t *testing.T) {
+	defaults := map[string]any{
+		"name": "app",
+		"db":   map[string]any{"host": "localhost"},
+	}
+
+	d1 := structs.NewData()
+	d1.Merge(defaults)
+	d1.Merge(map[string]any{"db": map[string]any{"host": "db1", "port": 3306}})
+	d1.Set("name", "app1")
+	assert.Eq(t, "app1", d1.StrVal("name"))
+	assert.Eq(t, map[string]any{"host": "db1", "port": 3306}, d1.Get("db"))
+
+	// the input is not changed, so it can be used again
+	assert.Eq(t, map[string]any{
+		"name": "app",
+		"db":   map[string]any{"host": "localhost"},
+	}, defaults)
+
+	d2 := structs.NewData()
+	d2.Merge(defaults)
+	assert.Eq(t, "app", d2.StrVal("name"))
+	assert.Eq(t, map[string]any{"host": "localhost"}, d2.Get("db"))
+}

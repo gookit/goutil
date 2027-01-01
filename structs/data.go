@@ -85,13 +85,29 @@ func (d *Data) ResetData() {
 	d.data = make(map[string]any)
 }
 
-// Merge load new data
+// Merge load new data. Maps in mp are copied, so later changes to the data do not change mp.
 func (d *Data) Merge(mp map[string]any) {
 	if d.lock {
 		d.Lock()
 		defer d.Unlock()
 	}
-	d.data = maputil.SimpleMerge(mp, d.data)
+	d.data = maputil.SimpleMerge(copyMap(mp), d.data)
+}
+
+// copyMap copies mp and the map[string]any values in it.
+func copyMap(mp map[string]any) map[string]any {
+	if mp == nil {
+		return nil
+	}
+
+	cp := make(map[string]any, len(mp))
+	for key, val := range mp {
+		if sub, ok := val.(map[string]any); ok {
+			val = copyMap(sub)
+		}
+		cp[key] = val
+	}
+	return cp
 }
 
 // Set value to data
