@@ -179,6 +179,11 @@ func CamelCase(s string, sep ...string) string {
 		return s
 	}
 
+	// A one byte separator that is not a letter needs no regexp.
+	if len(sepChar) == 1 && sepChar[0] < utf8.RuneSelf && !IsAlphabet(sepChar[0]) {
+		return camelCaseByte(s, sepChar[0])
+	}
+
 	// Get regexp instance
 	rgx, ok := toCamelRegs[sepChar]
 	if !ok {
@@ -189,6 +194,35 @@ func CamelCase(s string, sep ...string) string {
 		// Each match ends in exactly one ASCII letter.
 		return UpperFirst(s[len(s)-1:])
 	})
+}
+
+// camelCaseByte removes each run of sep that is followed by an ASCII letter
+// and makes the letter upper case. It gives the same result as the regexp.
+func camelCaseByte(s string, sep byte) string {
+	var sb strings.Builder
+	sb.Grow(len(s))
+	for i := 0; i < len(s); {
+		j := strings.IndexByte(s[i:], sep)
+		if j < 0 {
+			sb.WriteString(s[i:])
+			break
+		}
+		sb.WriteString(s[i : i+j])
+		i += j
+
+		j = i + 1
+		for j < len(s) && s[j] == sep {
+			j++
+		}
+		if j < len(s) && IsAlphabet(s[j]) {
+			sb.WriteByte(s[j] &^ 0x20) // to upper case
+			i = j + 1
+		} else {
+			sb.WriteString(s[i:j])
+			i = j
+		}
+	}
+	return sb.String()
 }
 
 //
