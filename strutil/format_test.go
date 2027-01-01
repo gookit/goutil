@@ -155,13 +155,16 @@ func TestSnakeCaseSeparator(t *testing.T) {
 func TestCamelCase(t *testing.T) {
 	is := assert.New(t)
 	tests := map[string]string{
-		"rangePrice":   "rangePrice",
-		"range_price":  "rangePrice",
-		"_range_price": "RangePrice",
-		"try中文":        "try中文",
-		"_try中文":       "Try中文",
-		"中文try":        "中文try",
-		"中文_try":       "中文Try",
+		"rangePrice":     "rangePrice",
+		"range_price":    "rangePrice",
+		"_range_price":   "RangePrice",
+		"try中文":          "try中文",
+		"_try中文":         "Try中文",
+		"中文try":          "中文try",
+		"中文_try":         "中文Try",
+		"range__price":   "rangePrice",
+		"range_1_price_": "range_1Price_",
+		"range_Price":    "rangePrice",
 	}
 
 	for sample, want := range tests {
