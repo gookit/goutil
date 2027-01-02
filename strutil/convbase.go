@@ -29,7 +29,7 @@ func Base10Conv(src string, to int) string { return BaseConv(src, 10, to) }
 
 // BaseConv convert base string by from and to base.
 //
-// Note: from and to base must be in [2, 64]
+// Note: from and to base must be in [2, 64]. Letter case is ignored in src when from <= 36.
 //
 // Usage:
 //
@@ -69,6 +69,8 @@ func BaseConvInt(src uint64, toBase int) string {
 
 // BaseConvByTpl convert base string by template.
 //
+// Note: letter case is ignored in src only when all letters of fromBase have the same case.
+//
 // Usage:
 //
 //	BaseConvert("123", Base62Chars, Base16Chars) // Output: "1e"
@@ -103,15 +105,17 @@ func BaseConvByTpl(src string, fromBase, toBase string) string {
 			}
 			return -1
 		}
+		// Letter digits are case-insensitive when all letters of the alphabet
+		// have the same case, as in strconv. With both cases in the alphabet
+		// (base 37 and up, base58) a missing letter is an invalid digit.
+		ignoreCase := strings.IndexFunc(fromBase, unicode.IsUpper) < 0 || strings.IndexFunc(fromBase, unicode.IsLower) < 0
 		for _, c := range src {
 			digit := index(c)
-			if digit < 0 {
-				// Letter digits are case-insensitive when the alphabet
-				// has no distinct uppercase digit, as in strconv.
+			if digit < 0 && ignoreCase {
 				digit = index(unicode.ToLower(c))
-			}
-			if digit < 0 {
-				digit = index(unicode.ToUpper(c))
+				if digit < 0 {
+					digit = index(unicode.ToUpper(c))
+				}
 			}
 			if digit < 0 {
 				basefn.Panicf("input is not a valid base-%d number: %s", fLen, src)
