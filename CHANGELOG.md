@@ -14,6 +14,8 @@ user-visible changes, so a release only has to rename `[Unreleased]` to the new 
 
 ### Fixed
 
+- **`arrutil.Contains`** missed numeric matches in mixed lists such as `[]any{"pending", 42}`.
+  It now skips elements that cannot be converted to a number when looking for a numeric value.
 - **`cflag`** required options were only checked by `Value.String() == ""`, so a required `int`, `bool` or other non-string option was never reported missing when it was not set, and an empty text was not enough to tell. Required options use whether the flag was set and its zero value now, so `--opt=0`/`--opt=false` count as given while `--opt=` for a string still fails
   ([#524](https://github.com/gookit/goutil/pull/524)).
 - **`httpreq.Client`** `Post`/`Put` chose the body encoding from an empty option `Content-Type` instead of the client's default header, so a client created with `application/json` sent a form-encoded body. `AnyBody` uses the client's default `Content-Type` when the option has none now, while an option-level type still wins

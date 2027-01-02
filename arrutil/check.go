@@ -97,14 +97,16 @@ func Contains(arr, val any) bool {
 		return false
 	}
 
-	int64s, err := ToInt64s(arr)
-	if err != nil {
+	rv := reflect.ValueOf(arr)
+	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
 		return false
 	}
 
-	rv := reflect.ValueOf(arr)
-	for i, i64 := range int64s {
-		if i64 == intVal && isSameFloat(rv.Index(i).Interface(), val) {
+	// A non-numeric element must not hide a match elsewhere in the list.
+	for i := 0; i < rv.Len(); i++ {
+		elem := rv.Index(i).Interface()
+		i64, err := mathutil.Int64(elem)
+		if err == nil && i64 == intVal && isSameFloat(elem, val) {
 			return true
 		}
 	}

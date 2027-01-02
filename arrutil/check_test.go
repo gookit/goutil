@@ -144,6 +144,15 @@ func TestContains(t *testing.T) {
 	}
 }
 
+func TestContainsMixedNumbers(t *testing.T) {
+	is := assert.New(t)
+	is.True(arrutil.Contains([]any{"pending", 42}, 42))
+	is.True(arrutil.HasValue([2]any{42, "pending"}, 42))
+	is.False(arrutil.NotContains([]string{"pending", "42"}, 42))
+	is.False(arrutil.Contains([]any{"pending", 1.2}, 1.9))
+	is.False(arrutil.Contains([]string{"pending"}, 0))
+}
+
 func TestIsSubListLarge(t *testing.T) {
 	type ID int
 	ids := make([]ID, 1024)
