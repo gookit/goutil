@@ -99,3 +99,64 @@ func TestAesCrypt_invalidIVReturnsError(t *testing.T) {
 	_, err = p.DecryptString("07QaVXqF5Q8Ko9OtE6U9cg==")
 	assert.Err(t, err)
 }
+
+func TestAesCrypt_configAfterUse(t *testing.T) {
+	base := secutil.CryptConfig{
+		Key:     "abcd12345678abcd",
+		IV:      "1234567812345678",
+		Method:  secutil.CryptAes256CBC,
+		Encoder: byteutil.HexEncoder,
+	}
+
+	tests := []struct {
+		name   string
+		change func(c *secutil.CryptConfig)
+	}{
+		{"key", func(c *secutil.CryptConfig) { c.Key = "another-key-5678" }},
+		{"iv", func(c *secutil.CryptConfig) { c.IV = "8765432187654321" }},
+		{"method", func(c *secutil.CryptConfig) { c.Method = secutil.CryptAes128CBC }},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := secutil.NewAesCrypt().Config(func(c *secutil.CryptConfig) { *c = base })
+			before, err := p.EncryptString("hi123456")
+			assert.NoErr(t, err)
+
+			// the changed config must be used, as in a new instance with that config
+			p.Config(tt.change)
+			got, err := p.EncryptString("hi123456")
+			assert.NoErr(t, err)
+
+			fresh := secutil.NewAesCrypt().Config(func(c *secutil.CryptConfig) {
+				*c = base
+				tt.change(c)
+			})
+			want, err := fresh.EncryptString("hi123456")
+			assert.NoErr(t, err)
+			assert.Eq(t, want, got)
+			assert.NotEq(t, before, got)
+
+			dec, err := p.DecryptString(want)
+			assert.NoErr(t, err)
+			assert.Eq(t, "hi123456", dec)
+		})
+	}
+}
+
+func TestAesCrypt_configFixesInvalidIV(t *testing.T) {
+	p := secutil.NewAesCrypt().Config(func(c *secutil.CryptConfig) {
+		c.Key = "abcd12345678abcd"
+		c.IV = "short"
+	})
+	_, err := p.EncryptString("hi123456")
+	assert.Err(t, err)
+
+	p.Config(func(c *secutil.CryptConfig) { c.IV = "1234567812345678" })
+	enc, err := p.EncryptString("hi123456")
+	assert.NoErr(t, err)
+
+	dec, err := p.DecryptString(enc)
+	assert.NoErr(t, err)
+	assert.Eq(t, "hi123456", dec)
+}
