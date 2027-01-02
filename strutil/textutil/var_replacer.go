@@ -146,7 +146,7 @@ func (r *VarReplacer) Render(s string, tplVars map[string]any) string {
 	if !strings.Contains(s, r.Left) {
 		return s
 	}
-	if !r.parseDef && len(tplVars) == 0 {
+	if len(tplVars) == 0 && !r.canRenderEmpty() {
 		return s
 	}
 
@@ -180,7 +180,7 @@ func (r *VarReplacer) ReplaceSMap(s string, varMap map[string]string) string {
 
 // RenderSimple string-map vars in the text contents. alias of ReplaceSMap()
 func (r *VarReplacer) RenderSimple(s string, varMap map[string]string) string {
-	if len(varMap) == 0 || !strings.Contains(s, r.Left) {
+	if !strings.Contains(s, r.Left) || (len(varMap) == 0 && !r.canRenderEmpty()) {
 		return s
 	}
 
@@ -250,4 +250,8 @@ func (r *VarReplacer) doReplace(s string, varMap map[string]string) string {
 		r.missVars = append(r.missVars, name)
 		return sub
 	})
+}
+
+func (r *VarReplacer) canRenderEmpty() bool {
+	return r.parseDef || r.parseEnv || r.NotFound != nil
 }
