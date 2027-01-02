@@ -153,9 +153,15 @@ func ToStringWith(in any, optFns ...ConvOptionFn) (str string, err error) {
 	case time.Duration:
 		str = strconv.FormatInt(int64(value), 10)
 	case fmt.Stringer:
-		str = value.String()
+		var ok bool
+		if str, ok = checkfn.StringerText(value); !ok {
+			return ToStringWith(nil, optFns...)
+		}
 	case error:
-		str = value.Error()
+		var ok bool
+		if str, ok = checkfn.ErrorText(value); !ok {
+			return ToStringWith(nil, optFns...)
+		}
 	default:
 		if len(optFns) == 0 && in == nil {
 			return "", nil

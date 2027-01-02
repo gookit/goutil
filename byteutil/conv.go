@@ -7,6 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/gookit/goutil/comdef"
+	"github.com/gookit/goutil/internal/checkfn"
 )
 
 // StrOrErr convert to string, return empty string on error.
@@ -97,9 +98,17 @@ func ToBytesWithFunc(v any, usrFn ToBytesFunc) ([]byte, error) {
 	case time.Duration:
 		return []byte(strconv.FormatInt(int64(val), 10)), nil
 	case fmt.Stringer:
-		return []byte(val.String()), nil
+		str, ok := checkfn.StringerText(val)
+		if !ok {
+			return nil, nil
+		}
+		return []byte(str), nil
 	case error:
-		return []byte(val.Error()), nil
+		str, ok := checkfn.ErrorText(val)
+		if !ok {
+			return nil, nil
+		}
+		return []byte(str), nil
 	default:
 		if usrFn == nil {
 			return nil, comdef.ErrConvType
