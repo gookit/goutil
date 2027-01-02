@@ -76,6 +76,9 @@ func TestCut(t *testing.T) {
 }
 
 func TestSplit(t *testing.T) {
+	assert.Nil(t, strutil.Split(" , , ", ","))
+	assert.Eq(t, []string{"a", "b"}, strutil.Split("a:: ::b::", "::"))
+
 	ss := strutil.Split("a, , b,c", ",")
 	assert.Eq(t, `[]string{"a", "b", "c"}`, fmt.Sprintf("%#v", ss))
 

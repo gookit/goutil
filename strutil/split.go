@@ -80,12 +80,17 @@ func Split(s, sep string) (ss []string) {
 		return
 	}
 
-	for _, val := range strings.Split(s, sep) {
+	parts := strings.Split(s, sep)
+	ss = parts[:0]
+	for _, val := range parts {
 		if val = strings.TrimSpace(val); val != "" {
 			ss = append(ss, val)
 		}
 	}
-	return
+	if len(ss) == 0 {
+		return nil
+	}
+	return ss[:len(ss):len(ss)]
 }
 
 // SplitNValid string to slice. will filter empty string node.
