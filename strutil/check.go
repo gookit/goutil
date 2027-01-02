@@ -669,7 +669,7 @@ func LikeMatch(pattern, s string) bool {
 //
 // Example:
 //
-//	strutil.MatchNodePath()
+//	strutil.MatchNodePath("route.*.done", "route.api/v1.done", ".") // true
 func MatchNodePath(pattern, s string, sep string) bool {
 	if pattern == "**" || pattern == s {
 		return true
@@ -685,12 +685,22 @@ func MatchNodePath(pattern, s string, sep string) bool {
 		return strings.HasPrefix(s, pattern[:len(pattern)-2])
 	}
 
-	pattern = strings.Replace(pattern, sep, "/", -1)
-	s = strings.Replace(s, sep, "/", -1)
-
-	ok, err := path.Match(pattern, s)
-	if err != nil {
-		ok = false
+	// Keep character classes intact: GlobMatch's slash placeholder can change a range.
+	hasSlash := strings.Contains(pattern, "/") || strings.Contains(s, "/")
+	if sep == "/" || sep == "" || !hasSlash || strings.Contains(pattern, "[") {
+		return PathMatch(strings.ReplaceAll(pattern, sep, "/"), strings.ReplaceAll(s, sep, "/"))
 	}
-	return ok
+
+	// Split on the configured separator so a wildcard can match a slash within a node.
+	for {
+		p, restPattern, morePattern := strings.Cut(pattern, sep)
+		node, rest, more := strings.Cut(s, sep)
+		if morePattern != more || !GlobMatch(p, node) {
+			return false
+		}
+		if !more {
+			return true
+		}
+		pattern, s = restPattern, rest
+	}
 }
