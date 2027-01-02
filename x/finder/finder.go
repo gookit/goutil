@@ -26,11 +26,13 @@ type Finder struct {
 	c *Config
 	// last error
 	err error
+	// error of loading rules. it's kept until Reset
+	ruleErr error
 	// num - founded fs elem number
 	num uint32
 	// caches - cache found fs elem. if config.CacheResult is true
 	caches []Elem
-	// mu guard the c, err and caches fields, they are changed by the worker goroutines
+	// mu guard the c, err, ruleErr and caches fields, they are changed by the worker goroutines
 	mu sync.Mutex
 }
 
@@ -156,7 +158,7 @@ func (f *Finder) EachContents(fn func(contents, filePath string)) {
 // prepare for find.
 func (f *Finder) prepare() *findRun {
 	f.mu.Lock()
-	f.err = nil
+	f.err = f.ruleErr
 	c := f.c
 	f.mu.Unlock()
 
@@ -408,7 +410,10 @@ func (f *Finder) Reset() {
 	c.FindFlags = old.FindFlags
 	c.MaxDepth = old.MaxDepth
 
-	f.setConfig(c)
+	f.mu.Lock()
+	f.c = c
+	f.ruleErr = nil
+	f.mu.Unlock()
 	f.ResetResult()
 }
 
@@ -417,7 +422,7 @@ func (f *Finder) ResetResult() {
 	atomic.StoreUint32(&f.num, 0)
 
 	f.mu.Lock()
-	f.err = nil
+	f.err = f.ruleErr
 	f.caches = []Elem{}
 	f.mu.Unlock()
 }

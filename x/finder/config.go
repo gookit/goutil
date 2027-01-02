@@ -204,6 +204,8 @@ func (c *Config) LoadRules(addOrExclude bool, rules []string) error {
 					c.FileExMatchers = append(c.FileExMatchers, HumanModTime(expr))
 				}
 			}
+		default:
+			es = append(es, fmt.Errorf("invalid rule#%d: %s, unknown name %q", i, rule, name))
 		}
 	}
 
@@ -277,26 +279,22 @@ func (c *Config) Init() *Config {
 
 // IncludeRule include rules for finder
 func (f *Finder) IncludeRule(rules ...string) *Finder {
-	f.err = f.c.LoadRules(true, rules)
-	return f
+	return f.loadRules(true, rules)
 }
 
 // IncludeRules include rules for finder
 func (f *Finder) IncludeRules(rules []string) *Finder {
-	f.err = f.c.LoadRules(true, rules)
-	return f
+	return f.loadRules(true, rules)
 }
 
 // ExcludeRule exclude rules for finder
 func (f *Finder) ExcludeRule(rules ...string) *Finder {
-	f.err = f.c.LoadRules(false, rules)
-	return f
+	return f.loadRules(false, rules)
 }
 
 // ExcludeRules exclude rules for finder
 func (f *Finder) ExcludeRules(rules []string) *Finder {
-	f.err = f.c.LoadRules(false, rules)
-	return f
+	return f.loadRules(false, rules)
 }
 
 // WithRules on the finder
@@ -310,7 +308,20 @@ func (f *Finder) ExcludeRules(rules []string) *Finder {
 //	ext:.go,.yaml
 //	name:*_test.go,go.mod
 func (f *Finder) WithRules(addOrExclude bool, rules []string) *Finder {
-	f.err = f.c.LoadRules(addOrExclude, rules)
+	return f.loadRules(addOrExclude, rules)
+}
+
+// loadRules load rules to the config. the first invalid rule is kept until Reset, so that
+// Err() still reports it after loading more rules and after finding.
+func (f *Finder) loadRules(addOrExclude bool, rules []string) *Finder {
+	err := f.c.LoadRules(addOrExclude, rules)
+
+	f.mu.Lock()
+	if f.ruleErr == nil {
+		f.ruleErr = err
+	}
+	f.err = f.ruleErr
+	f.mu.Unlock()
 	return f
 }
 

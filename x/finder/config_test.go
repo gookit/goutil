@@ -183,3 +183,21 @@ func TestConfig_LoadRules(t *testing.T) {
 		assert.Len(t, c.FileExMatchers, 0)
 	})
 }
+
+func TestFinder_ruleError(t *testing.T) {
+	for _, rule := range []string{"*.go", "ext:", "exst:.go"} {
+		f := finder.NewFinder("testdata").IncludeRule(rule)
+		assert.ErrMsgContains(t, f.Err(), rule)
+
+		// it's still reported after loading a valid rule and after finding
+		f.ExcludeRule("name:not-exist")
+		assert.ErrMsgContains(t, f.Err(), rule)
+		f.FindPaths()
+		assert.ErrMsgContains(t, f.Err(), rule)
+
+		f.Reset()
+		assert.NoErr(t, f.Err())
+		f.IncludeRule("ext:.txt").FindPaths()
+		assert.NoErr(t, f.Err())
+	}
+}
