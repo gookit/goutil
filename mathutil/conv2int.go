@@ -105,14 +105,14 @@ func ToIntWith(in any, optFns ...ConvOptionFn[int]) (iVal int, err error) {
 	case int32:
 		iVal = int(tVal)
 	case int64:
-		if tVal > math.MaxInt32 || tVal < math.MinInt32 {
-			err = fmt.Errorf("value overflow int32. input: %v", tVal)
+		if int64(tVal) > math.MaxInt || int64(tVal) < math.MinInt {
+			err = fmt.Errorf("value overflow int. input: %v", tVal)
 		} else {
 			iVal = int(tVal)
 		}
 	case uint:
-		if tVal > math.MaxInt32 {
-			err = fmt.Errorf("value overflow int32. input: %v", tVal)
+		if uint64(tVal) > math.MaxInt {
+			err = fmt.Errorf("value overflow int. input: %v", tVal)
 		} else {
 			iVal = int(tVal)
 		}
@@ -121,14 +121,14 @@ func ToIntWith(in any, optFns ...ConvOptionFn[int]) (iVal int, err error) {
 	case uint16:
 		iVal = int(tVal)
 	case uint32:
-		if tVal > math.MaxInt32 {
-			err = fmt.Errorf("value overflow int32. input: %v", tVal)
+		if uint64(tVal) > math.MaxInt {
+			err = fmt.Errorf("value overflow int. input: %v", tVal)
 		} else {
 			iVal = int(tVal)
 		}
 	case uint64:
-		if tVal > math.MaxInt32 {
-			err = fmt.Errorf("value overflow int32. input: %v", tVal)
+		if uint64(tVal) > math.MaxInt {
+			err = fmt.Errorf("value overflow int. input: %v", tVal)
 		} else {
 			iVal = int(tVal)
 		}
@@ -149,16 +149,16 @@ func ToIntWith(in any, optFns ...ConvOptionFn[int]) (iVal int, err error) {
 		}
 		iVal = int(tVal)
 	case time.Duration:
-		if tVal > math.MaxInt32 || tVal < math.MinInt32 {
-			err = fmt.Errorf("value overflow int32. input: %v", tVal)
+		if int64(tVal) > math.MaxInt || int64(tVal) < math.MinInt {
+			err = fmt.Errorf("value overflow int. input: %v", tVal)
 		} else {
 			iVal = int(tVal)
 		}
 	case comdef.Int64able: // eg: json.Number
 		var i64 int64
 		if i64, err = tVal.Int64(); err == nil {
-			if i64 > math.MaxInt32 || i64 < math.MinInt32 {
-				err = fmt.Errorf("value overflow int32. input: %v", tVal)
+			if i64 > math.MaxInt || i64 < math.MinInt {
+				err = fmt.Errorf("value overflow int. input: %v", tVal)
 			} else {
 				iVal = int(i64)
 			}
