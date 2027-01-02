@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/gookit/goutil/dump"
+	"github.com/gookit/goutil/netutil/httpctype"
 	"github.com/gookit/goutil/netutil/httpreq"
 	"github.com/gookit/goutil/x/assert"
 )
@@ -106,6 +107,21 @@ func TestQueryValues_anyMap(t *testing.T) {
 	// overwrite
 	uv := httpreq.MergeURLValues(url.Values{"num": {"1"}}, map[string]any{"num": 2})
 	assert.Eq(t, "num=2", uv.Encode())
+}
+
+func TestToRequestBody_anyMap(t *testing.T) {
+	data := map[string]any{"name": "inhere", "age": 18, "ids": []int{1, 2}}
+
+	opt := httpreq.NewOpt().FormBody(data)
+	assert.Eq(t, httpctype.Form, opt.ContentType)
+	bs, err := io.ReadAll(opt.Body)
+	assert.NoErr(t, err)
+	assert.Eq(t, "age=18&ids=1&ids=2&name=inhere", string(bs))
+
+	// still encode to JSON on JSON content type
+	bs, err = io.ReadAll(httpreq.ToRequestBody(data, httpctype.JSON))
+	assert.NoErr(t, err)
+	assert.Eq(t, `{"age":18,"ids":[1,2],"name":"inhere"}`, strings.TrimSpace(string(bs)))
 }
 
 func TestRequestToString(t *testing.T) {

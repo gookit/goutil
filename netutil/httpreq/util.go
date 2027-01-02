@@ -285,6 +285,7 @@ func MakeBody(data any, cType string) io.Reader {
 //   - []byte
 //   - map[string]string
 //   - map[string][]string/url.Values
+//   - map[string]any
 //   - io.Reader(eg: bytes.Buffer, strings.Reader)
 func ToRequestBody(data any, cType string) io.Reader {
 	if data == nil {
@@ -301,7 +302,7 @@ func ToRequestBody(data any, cType string) io.Reader {
 		reader = bytes.NewBuffer(typVal)
 	case string:
 		reader = bytes.NewBufferString(typVal)
-	case url.Values, map[string]string, map[string][]string:
+	case url.Values, map[string]string, map[string][]string, map[string]any:
 		if kind == httpctype.KindJSON {
 			reader = toJSONReader(data)
 		} else {
