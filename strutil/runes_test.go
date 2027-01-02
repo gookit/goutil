@@ -192,3 +192,13 @@ func TestTextCutsKeepSpacingMarksWithBase(t *testing.T) {
 	assert.Eq(t, "\u0915\u093f\n\u0924\u093e\u092c", strutil.WidthWrap(hindi, 3))
 	assert.Eq(t, "\u0e17\u0e33\n\u0e07\n\u0e32\n\u0e19", strutil.WidthWrap(thai, 1))
 }
+
+func TestTextCutsKeepEmojiModifiersWithBase(t *testing.T) {
+	for modifier := rune(0x1F3FB); modifier <= 0x1F3FF; modifier++ {
+		hand := "👍" + string(modifier)
+		text := hand + "!"
+		assert.Eq(t, "", strutil.Truncate(text, 2, ""))
+		assert.Eq(t, []string{hand, "!"}, strutil.Utf8Split(text, 2))
+		assert.Eq(t, hand+"\n!", strutil.WidthWrap(text, 2))
+	}
+}
