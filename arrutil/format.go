@@ -56,6 +56,7 @@ func (f *ArrFormatter) String() string {
 
 // Format to string
 func (f *ArrFormatter) Format() string {
+	f.SetOutput(f.Out)
 	f.doFormat()
 	return f.BsWriter().String()
 }

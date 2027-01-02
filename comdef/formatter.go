@@ -39,12 +39,14 @@ type BaseFormatter struct {
 
 // Reset after format
 func (f *BaseFormatter) Reset() {
+	f.ow = nil
 	f.Out = nil
 	f.Src = nil
 }
 
 // SetOutput writer
 func (f *BaseFormatter) SetOutput(out io.Writer) {
+	f.ow = nil
 	f.Out = out
 }
 
