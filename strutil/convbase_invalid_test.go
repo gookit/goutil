@@ -36,3 +36,24 @@ func TestBaseConvUppercaseDigits(t *testing.T) {
 	assert.Eq(t, "123", strutil.BaseConv("1Z", 62, 10))
 	assert.Eq(t, "97", strutil.BaseConv("1z", 62, 10))
 }
+
+func TestBaseConvMixedCaseAlphabet(t *testing.T) {
+	// A letter that is missing in an alphabet with both cases is invalid,
+	// it must not be read as the same letter in the other case.
+	assert.Panics(t, func() { strutil.BaseConv("B", 37, 10) })
+	assert.Panics(t, func() { strutil.BaseConv("1M", 48, 10) })
+	assert.Panics(t, func() { strutil.BaseConv("Z", 61, 10) })
+	// The digits of these bases still match exactly.
+	assert.Eq(t, "47", strutil.BaseConv("L", 48, 10))
+	assert.Eq(t, "21", strutil.BaseConv("l", 48, 10))
+
+	// base58 leaves out "0", "O", "I" and "l".
+	base58 := "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+	for _, s := range []string{"0", "O", "I", "l"} {
+		assert.Panics(t, func() { strutil.BaseConvByTpl(s, base58, strutil.Base10Chars) }, "input: %s", s)
+	}
+	assert.Eq(t, "19", strutil.BaseConvByTpl("L", base58, strutil.Base10Chars))
+
+	// Case is still ignored when all letters of the alphabet are uppercase.
+	assert.Eq(t, "255", strutil.BaseConvByTpl("ff", "0123456789ABCDEF", strutil.Base10Chars))
+}
