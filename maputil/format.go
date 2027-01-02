@@ -55,6 +55,7 @@ func (f *MapFormatter) String() string {
 
 // Format to string
 func (f *MapFormatter) Format() string {
+	f.SetOutput(f.Out)
 	f.doFormat()
 	return f.BsWriter().String()
 }
