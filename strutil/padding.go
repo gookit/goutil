@@ -203,7 +203,8 @@ func resize(s string, sLen, wantLen int, align comdef.Align, cutOverflow bool) s
 			if len(s) == sLen {
 				return s[:wantLen]
 			}
-			return utf8Truncate(s, sLen, wantLen, "")
+			s = utf8Truncate(s, sLen, wantLen, "")
+			return resize(s, Utf8Width(s), wantLen, align, false)
 		}
 		return s
 	}
